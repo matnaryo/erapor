@@ -324,8 +324,22 @@
           </div>
         </div>
 
-        <!-- Sisi Kanan: Akun Pendidik & Tombol Keluar -->
+        <!-- Sisi Kanan: Statistik Resource, Akun Pendidik & Tombol Keluar -->
         <div class="flex items-center gap-3">
+          <!-- Widget Statistik Load Sistem Keseluruhan -->
+          <div id="sysStatsWidget" class="hidden md:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-emerald-800 to-emerald-950 border border-emerald-700 text-[11px] text-emerald-100 font-medium shadow-sm" title="Beban keseluruhan komputer (CPU, Load, RAM, Ollama, dan Suhu CPU)">
+            <span id="statLoadDot" class="w-2 h-2 rounded-full {% if system_stats.cpu_percent >= 75 or system_stats.temp_c and system_stats.temp_c >= 75 %}bg-rose-400{% elif system_stats.cpu_percent >= 45 %}bg-amber-400{% else %}bg-emerald-400{% endif %} animate-pulse"></span>
+            <span>CPU <strong id="statCpu" class="text-white">{{ system_stats.cpu_percent }}%</strong> <span id="statLoad" class="text-emerald-200/80">({{ system_stats.load_1m }}/{{ system_stats.cpu_cores }})</span></span>
+            <span class="text-emerald-500">&bull;</span>
+            <span>RAM <strong id="statRam" class="text-white">{{ system_stats.ram_percent }}%</strong>{% if system_stats.ram_total_gb %} <span id="statRamGb" class="text-emerald-200/80">({{ system_stats.ram_used_gb }}/{{ system_stats.ram_total_gb }} GB)</span>{% endif %}</span>
+            <span class="text-emerald-500">&bull;</span>
+            <span>Ollama <strong id="statOllamaRam" class="text-white">{{ system_stats.ollama_ram_mb }} MB</strong></span>
+            {% if system_stats.temp_c %}
+            <span class="text-emerald-500">&bull;</span>
+            <span id="statTempWrap">Suhu <strong id="statTemp" class="text-amber-300">{{ system_stats.temp_c }}&deg;C</strong></span>
+            {% endif %}
+          </div>
+
           <div class="hidden sm:block text-right">
             <div class="text-xs font-bold text-slate-800 leading-tight">{{ profil_pendidik.nama_lengkap|default:user.username }}</div>
             <div class="text-[10px] mt-0.5">
@@ -347,6 +361,35 @@
         </div>
 
       </header>
+      <script>
+        (function () {
+          const widget = document.getElementById('sysStatsWidget');
+          if (!widget) return;
+          setInterval(async function () {
+            try {
+              const res = await fetch("{% url 'system_stats_api' %}", { credentials: 'same-origin' });
+              if (!res.ok) return;
+              const data = await res.json();
+              const cpuEl = document.getElementById('statCpu');
+              const loadEl = document.getElementById('statLoad');
+              const ramEl = document.getElementById('statRam');
+              const ramGbEl = document.getElementById('statRamGb');
+              const ollamaRamEl = document.getElementById('statOllamaRam');
+              const tempEl = document.getElementById('statTemp');
+              const dotEl = document.getElementById('statLoadDot');
+              if (cpuEl && data.cpu_percent !== undefined) cpuEl.textContent = data.cpu_percent + '%';
+              if (loadEl && data.load_1m !== undefined) loadEl.textContent = '(' + data.load_1m + '/' + data.cpu_cores + ')';
+              if (ramEl && data.ram_percent !== undefined) ramEl.textContent = data.ram_percent + '%';
+              if (ramGbEl && data.ram_total_gb) ramGbEl.textContent = '(' + data.ram_used_gb + '/' + data.ram_total_gb + ' GB)';
+              if (ollamaRamEl && data.ollama_ram_mb !== undefined) ollamaRamEl.textContent = data.ollama_ram_mb + ' MB';
+              if (tempEl && data.temp_c !== null && data.temp_c !== undefined) tempEl.textContent = data.temp_c + '°C';
+              if (dotEl && data.cpu_percent !== undefined) {
+                dotEl.className = 'w-2 h-2 rounded-full animate-pulse ' + ((data.cpu_percent >= 75 || (data.temp_c && data.temp_c >= 75)) ? 'bg-rose-400' : (data.cpu_percent >= 45 ? 'bg-amber-400' : 'bg-emerald-400'));
+              }
+            } catch (e) {}
+          }, 10000);
+        })();
+      </script>
       {% else %}
       <!-- Header Minimalis Non-Login -->
       <header class="bg-white border-b border-slate-200 py-3.5 px-6 shadow-2xs flex items-center justify-between shrink-0">
@@ -361,6 +404,35 @@
           T.A. 2026/2027 &bull; Kurikulum Merdeka
         </div>
       </header>
+      <script>
+        (function () {
+          const widget = document.getElementById('sysStatsWidget');
+          if (!widget) return;
+          setInterval(async function () {
+            try {
+              const res = await fetch("{% url 'system_stats_api' %}", { credentials: 'same-origin' });
+              if (!res.ok) return;
+              const data = await res.json();
+              const cpuEl = document.getElementById('statCpu');
+              const loadEl = document.getElementById('statLoad');
+              const ramEl = document.getElementById('statRam');
+              const ramGbEl = document.getElementById('statRamGb');
+              const ollamaRamEl = document.getElementById('statOllamaRam');
+              const tempEl = document.getElementById('statTemp');
+              const dotEl = document.getElementById('statLoadDot');
+              if (cpuEl && data.cpu_percent !== undefined) cpuEl.textContent = data.cpu_percent + '%';
+              if (loadEl && data.load_1m !== undefined) loadEl.textContent = '(' + data.load_1m + '/' + data.cpu_cores + ')';
+              if (ramEl && data.ram_percent !== undefined) ramEl.textContent = data.ram_percent + '%';
+              if (ramGbEl && data.ram_total_gb) ramGbEl.textContent = '(' + data.ram_used_gb + '/' + data.ram_total_gb + ' GB)';
+              if (ollamaRamEl && data.ollama_ram_mb !== undefined) ollamaRamEl.textContent = data.ollama_ram_mb + ' MB';
+              if (tempEl && data.temp_c !== null && data.temp_c !== undefined) tempEl.textContent = data.temp_c + '°C';
+              if (dotEl && data.cpu_percent !== undefined) {
+                dotEl.className = 'w-2 h-2 rounded-full animate-pulse ' + ((data.cpu_percent >= 75 || (data.temp_c && data.temp_c >= 75)) ? 'bg-rose-400' : (data.cpu_percent >= 45 ? 'bg-amber-400' : 'bg-emerald-400'));
+              }
+            } catch (e) {}
+          }, 10000);
+        })();
+      </script>
       {% endif %}
 
       <!-- Main Scrollable Content Area -->

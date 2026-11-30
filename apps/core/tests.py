@@ -416,3 +416,14 @@ class FrontendMasterDataTest(TestCase):
         self.assertTrue(PembelajaranKelas.objects.filter(
             kelas=self.kelas, mata_pelajaran=self.mupel, guru_pengampu=guru_baru, semester=self.sem
         ).exists())
+
+        # 6. Statistik Resource API & Widget di Topbar
+        dash_res = self.client.get(reverse('dashboard'))
+        self.assertContains(dash_res, 'sysStatsWidget')
+        api_res = self.client.get(reverse('system_stats_api'))
+        self.assertEqual(api_res.status_code, 200)
+        stats_json = api_res.json()
+        self.assertIn('cpu_percent', stats_json)
+        self.assertIn('ram_percent', stats_json)
+        self.assertIn('ollama_ram_mb', stats_json)
+        self.assertIn('temp_c', stats_json)

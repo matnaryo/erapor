@@ -4,6 +4,8 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib import messages
 from django.db.models import Q
+from django.http import JsonResponse
+from apps.core.context_processors import get_system_resource_stats
 from apps.core.decorators import role_required
 from apps.core.forms import SekolahForm, PendidikForm, UserManageForm
 from apps.core.models import Sekolah, Pendidik
@@ -357,3 +359,9 @@ def guru_update_view(request, pk):
         'pendidik_obj': pendidik_obj,
         'is_create': False,
     })
+
+
+@login_required(login_url='login')
+def system_stats_api_view(request):
+    """Mengembalikan statistik CPU, RAM, dan suhu perangkat secara real-time."""
+    return JsonResponse(get_system_resource_stats())
