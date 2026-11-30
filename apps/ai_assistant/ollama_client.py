@@ -1,4 +1,5 @@
 import os
+import re
 import requests
 import json
 import logging
@@ -49,26 +50,36 @@ def generate_wali_kelas_note(
     perlu_ringkas = ", ".join(perlu_poin[:2]) if perlu_poin else (bimbingan_str or "seluruh materi telah tuntas dengan baik")
     unggul_ringkas = ", ".join(mupel_unggul[:2]) if mupel_unggul else "sebagian besar mata pelajaran"
 
+    capaian_umum = (
+        "Sangat Baik" if rata_rata >= 88 else
+        "Baik" if rata_rata >= 76 else
+        "Cukup" if rata_rata >= 65 else
+        "Perlu Pendampingan"
+    )
+
     system_prompt = (
         "Anda adalah Asisten Wali Kelas SDIT Luqman Al Hakim Sleman (e-Rapor eLHaEs). "
         "Tugas Anda menyusun 1 paragraf narasi mengalir yang santun dan bernuansa Islami untuk buku rapor semester. "
-        "Narasi harus memuat apresiasi nilai unggulan, pujian ibadah/adab, saran konkret penguatan materi belajar di rumah, "
+        "Narasi harus memuat apresiasi capaian unggulan, pujian ibadah/adab, saran konkret penguatan materi belajar di rumah, "
         "diawali ucapan 'Alhamdulillaah' dan diakhiri doa 'Barakallahu fiik.'. "
+        "Dilarang menyebutkan nilai angka, skor numerik, atau rata-rata angka. "
         "Dilarang menggunakan bullet point, nomor urut, atau kata pengantar."
     )
 
+    kehadiran_ket = "Sangat baik dan tertib" if (sakit + izin + alpa) == 0 else ("Baik" if (sakit + izin + alpa) <= 3 else "Perlu perhatian kehadiran")
+
     user_prompt = f"""Data capaian ananda {nama_murid}:
-- Rata-rata nilai: {rata_rata:.1f}
-- Nilai unggulan: {unggul_ringkas}
+- Capaian umum: {capaian_umum}
+- Bidang unggulan: {unggul_ringkas}
 - Perlu bimbingan di rumah: {perlu_ringkas}
 - Ibadah & Karakter: {kokurikuler or 'Tertib sholat dhuha dan sholat berjamaah.'}
 - Ekstrakurikuler: {prestasi or ekskul or 'Aktif mengikuti kegiatan sekolah'}
-- Presensi: Sakit {sakit} hari, Izin {izin} hari, Alpa {alpa} hari
+- Kehadiran: {kehadiran_ket}
 
 Contoh format narasi:
-Alhamdulillaah, ananda {first_name} menunjukkan perkembangan belajar yang membanggakan dengan rata-rata {rata_rata:.1f}, khususnya unggul pada {unggul_ringkas}, serta istiqomah dalam pembiasaan sholat berjamaah. Sebagai saran tindak lanjut di rumah, ananda diharapkan terus mengulang latihan pada {perlu_ringkas} didampingi orang tua. Semoga Allah senantiasa memberkahi ikhtiar belajar ananda. Barakallahu fiik.
+Alhamdulillaah, ananda {first_name} menunjukkan perkembangan belajar yang {capaian_umum.lower()}, khususnya unggul pada {unggul_ringkas}, serta istiqomah dalam pembiasaan sholat berjamaah. Sebagai saran tindak lanjut di rumah, ananda diharapkan terus mengulang latihan pada {perlu_ringkas} didampingi orang tua. Semoga Allah senantiasa memberkahi ikhtiar belajar ananda. Barakallahu fiik.
 
-Tuliskan 1 paragraf narasi rapor untuk ananda {first_name}:"""
+Tuliskan 1 paragraf narasi rapor untuk ananda {first_name} (tanpa menyebut angka apa pun):"""
 
     try:
         response = requests.post(
@@ -99,6 +110,9 @@ Tuliskan 1 paragraf narasi rapor untuk ananda {first_name}:"""
                 output_text = output_text[1:-1].strip()
 
             if output_text and len(output_text) > 30:
+                # Bersihkan angka skor/nilai jika model AI masih menyelipkannya
+                output_text = re.sub(r'\s*\(?\b(?:dengan\s+)?(?:rata-rata\s+)?(?:nilai\s+)?\d+(?:[.,]\d+)?(?:\s*%|\s*/\s*\d+)?\)?', '', output_text)
+                output_text = re.sub(r'\s{2,}', ' ', output_text).strip()
                 # Jika terpotong di tengah kalimat terakhir akibat batas token, rapikan ke akhir kalimat terdekat
                 if not output_text.endswith(('.', '!', '?')) and '.' in output_text:
                     output_text = output_text.rsplit('.', 1)[0] + '.'
@@ -112,8 +126,8 @@ Tuliskan 1 paragraf narasi rapor untuk ananda {first_name}:"""
     # Cerdas berbasis data riil murid jika server AI sedang timeout/offline
     saran_spesifik = f"khususnya penguatan pada {bimbingan_str}" if bimbingan_str else "khususnya ketelitian berhitung dan literasi membaca"
     fallback_text = (
-        f"Alhamdulillaah, ananda {first_name} menunjukkan perkembangan belajar yang sangat baik di semester ini "
-        f"dengan rata-rata nilai {rata_rata:.1f}, terutama unggul pada mata pelajaran {unggul_str}, "
+        f"Alhamdulillaah, ananda {first_name} menunjukkan perkembangan belajar yang {capaian_umum.lower()} di semester ini, "
+        f"terutama unggul pada mata pelajaran {unggul_str}, "
         f"serta istiqomah dalam pembiasaan sholat dhuha dan sholat berjamaah. "
         f"Sebagai saran tindak lanjut, ananda diharapkan terus meluangkan waktu latihan rutin di rumah, {saran_spesifik}, "
         f"didampingi pengulangan muraja'ah tahfidz Al-Qur'an bersama keluarga. "

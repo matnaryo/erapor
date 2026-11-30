@@ -15,9 +15,6 @@
                     <span class="text-xs text-slate-300">Kelas {{ kelas.nama }} &bull; Semester {{ sem_aktif.semester }}</span>
                 </div>
                 <h2 class="text-2xl font-black tracking-tight text-white">Asisten AI Evaluasi & Saran Perkembangan Murid</h2>
-                <p class="text-xs text-slate-300 mt-1 max-w-2xl leading-relaxed">
-                    Model <strong>{{ model_name|default:'qwen2.5:1.5b' }}</strong> membaca langsung seluruh nilai akademik 11 mata pelajaran, menganalisis kekuatan belajar, mengidentifikasi aspek yang perlu penguatan, serta merumuskan ringkasan evaluasi dan rekomendasi saran tindak lanjut yang santun bernuansa islami.
-                </p>
             </div>
             <div class="flex flex-wrap items-center gap-3">
                 {% if is_admin and kelas_list|length > 1 %}

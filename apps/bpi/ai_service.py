@@ -1,4 +1,5 @@
 import logging
+import re
 import requests
 from django.conf import settings
 
@@ -49,19 +50,19 @@ def generate_bpi_saran_ai(nama_murid, rata_rata, predikat, skl_details, timeout=
     model_name = getattr(settings, 'OLLAMA_MODEL', 'qwen2.5:1.5b') or 'qwen2.5:1.5b'
 
     ringkasan_nilai = "\n".join(
-        f"- {d['kategori']} ({d['no_skl']}): {d['deskripsi']} -> Nilai {d['avg']} (Predikat {d['predikat']})"
+        f"- {d['kategori']} ({d['no_skl']}): {d['deskripsi']} -> Predikat {d['predikat']}"
         for d in skl_details if d.get('avg') is not None
-    ) or "Belum ada rincian nilai per SKL."
+    ) or "Belum ada rincian capaian per SKL."
 
     prompt = (
         "Anda adalah guru pembina Bina Pribadi Islami (BPI) di SDIT Luqman Al Hakim Sleman.\n"
         "Tuliskan 1 paragraf Saran Perkembangan BPI (2-3 kalimat, maksimal 65 kata) dalam Bahasa Indonesia baku, hangat, humanis, "
         "dan memasukkan nilai-nilai Islami (seperti istiqomah ibadah, akhlakul karimah, adab, tilawah, atau birrul walidain) sesuai capaian murid.\n"
-        "Jangan gunakan bullet list atau markdown.\n\n"
+        "Dilarang menyebutkan nilai angka atau skor numerik dalam saran. Jangan gunakan bullet list atau markdown.\n\n"
         f"Nama Murid: {nama_murid}\n"
-        f"Rata-rata BPI (Skala 4): {rata_rata if rata_rata is not None else '-'} (Predikat: {predikat or '-'})\n"
-        f"Rincian Matriks BPI:\n{ringkasan_nilai}\n\n"
-        "Saran BPI:"
+        f"Predikat BPI Umum: {predikat or '-'}\n"
+        f"Rincian Capaian BPI:\n{ringkasan_nilai}\n\n"
+        "Saran BPI (tanpa angka nilai):"
     )
 
     try:
@@ -77,6 +78,8 @@ def generate_bpi_saran_ai(nama_murid, rata_rata, predikat, skl_details, timeout=
         )
         if resp.status_code == 200:
             text = (resp.json().get("response") or "").strip()
+            text = re.sub(r'\s*\(?\b(?:dengan\s+)?(?:rata-rata\s+)?(?:nilai\s+)?\d+(?:[.,]\d+)?(?:\s*%|\s*/\s*\d+)?\)?', '', text)
+            text = re.sub(r'\s{2,}', ' ', text).strip()
             if len(text) >= 25:
                 return text
     except Exception as e:
