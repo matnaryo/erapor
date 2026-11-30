@@ -152,16 +152,17 @@ def cover_print_view(request, anggota_id):
 
 @login_required(login_url='login')
 @role_required(['SUPERADMIN', 'KURIKULUM', 'WALI_KELAS', 'KEPALA_SEKOLAH'])
-def class_print_list_view(request, kelas_id=None):
+def class_print_list_view(request, kelas_id=None, mode='all'):
     """
     Pusat Cetak Dokumen Rapor & Kover 1 Rombongan Belajar.
-    Memudahkan pencetakan rapor dan kover per murid secara tertata.
-    Superuser / Admin / Kurikulum dapat berganti kelas secara leluasa melalui pilihan kelas.
-    Wali Kelas dikunci pada kelas asuhan masing-masing.
+    Mendukung pemisahan mode 'cover' (3 halaman) dan 'rapor' (6 halaman intrakurikuler),
+    serta mode 'all' untuk kompatibilitas.
     """
     user = request.user
     pendidik = getattr(user, 'profil_pendidik', None)
     is_admin = user.is_superuser or (pendidik and pendidik.role in ['SUPERADMIN', 'KURIKULUM', 'KEPALA_SEKOLAH'])
+
+    route_name = 'class_cover_list' if mode == 'cover' else ('class_rapor_list' if mode == 'rapor' else 'class_print_list')
 
     sem_aktif = Semester.objects.filter(is_active=True).first()
     ta_aktif = TahunAjaran.objects.filter(is_active=True).first()
@@ -179,14 +180,14 @@ def class_print_list_view(request, kelas_id=None):
         try:
             target_id = int(target_param)
             if target_id != kelas_id:
-                return redirect('class_print_list', kelas_id=target_id)
+                return redirect(route_name, kelas_id=target_id)
         except (ValueError, TypeError):
             pass
 
     # Jika kelas_id belum diberikan, ambil kelas pertama yang tersedia
     if not kelas_id:
         if kelas_list.exists():
-            return redirect('class_print_list', kelas_id=kelas_list.first().id)
+            return redirect(route_name, kelas_id=kelas_list.first().id)
         else:
             messages.error(request, "Belum ada rombel kelas yang terdaftar.")
             return redirect('dashboard')
@@ -207,5 +208,6 @@ def class_print_list_view(request, kelas_id=None):
         'is_admin': is_admin,
         'sem_aktif': sem_aktif,
         'anggota_list': anggota_list,
+        'print_mode': mode,
     }
     return render(request, 'printing/class_print_list.html', context)

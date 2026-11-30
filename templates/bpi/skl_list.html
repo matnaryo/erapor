@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+
+{% block title %}Input {{ kategori_label }} BPI - e-Rapor eLHaEs{% endblock %}
+{% block page_title %}Rumusan {{ kategori_label }} BPI (Maks. {{ max_rows }} Baris){% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header Card & Filter Bar -->
+    <div class="bg-gradient-to-r from-emerald-800 to-emerald-950 rounded-xl shadow-md p-6 text-white flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div>
+            <h2 class="text-xl font-bold tracking-tight text-white">Rumusan SKL {{ kategori_label }} BPI</h2>
+        </div>
+
+        <form method="get" class="flex flex-wrap items-center gap-3">
+            {% if user_role != 'WALI_KELAS' %}
+            <div>
+                <label class="block text-[10px] font-bold text-emerald-200 uppercase tracking-wider mb-1">Tingkat Kelas</label>
+                <select name="tingkat" onchange="this.form.submit()" class="px-3 py-1.5 bg-emerald-950/70 border border-emerald-700 rounded-lg text-xs font-bold text-white focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                    {% for t in tingkat_list %}
+                    <option value="{{ t }}" {% if selected_tingkat == t %}selected{% endif %}>Kelas {{ t }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% else %}
+            <div class="px-3 py-1.5 bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 rounded-lg text-xs font-bold">
+                Tingkat: Kelas {{ selected_tingkat }}
+            </div>
+            {% endif %}
+            <div>
+                <label class="block text-[10px] font-bold text-emerald-200 uppercase tracking-wider mb-1">Semester</label>
+                <select name="sem" onchange="this.form.submit()" class="px-3 py-1.5 bg-emerald-950/70 border border-emerald-700 rounded-lg text-xs font-bold text-white focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                    <option value="1" {% if selected_sem == 1 %}selected{% endif %}>Semester 1 (Ganjil)</option>
+                    <option value="2" {% if selected_sem == 2 %}selected{% endif %}>Semester 2 (Genap)</option>
+                </select>
+            </div>
+        </form>
+    </div>
+
+    <!-- Form Input SKL BPI (Dinamis Maks. 20 Baris) -->
+    <form method="post" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        {% csrf_token %}
+
+        <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h3 class="font-bold text-slate-800 text-sm">
+                    Daftar SKL {{ kategori_label }} BPI &bull; Kelas {{ selected_tingkat }} (Semester {{ selected_sem }})
+                </h3>
+                <p class="text-xs text-slate-500">Tambahkan baris sesuai kebutuhan (maksimal {{ max_rows }} baris) lalu klik simpan.</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" id="btnAddRow" onclick="addSklRow()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 rounded-lg text-xs font-bold transition-colors">
+                    + Tambah Baris (<span id="rowCountLabel">{{ skl_items|length }}</span>/{{ max_rows }})
+                </button>
+                <button type="submit" class="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-sm transition-colors flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                    Simpan Rumusan {{ kategori_label }}
+                </button>
+            </div>
+        </div>
+
+        <div id="sklRowsContainer" class="p-6 space-y-4">
+            {% for item in skl_items %}
+            <div class="skl-row p-4 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-slate-50 transition-colors flex flex-col md:flex-row items-start md:items-center gap-4">
+                <div class="w-12 h-10 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0">
+                    #{{ item.nomor }}
+                </div>
+
+                <div class="w-full md:w-36 shrink-0">
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">NO SKL</label>
+                    <input type="text" name="skl_{{ item.nomor }}_no" value="{{ item.no_skl }}" placeholder="SKL {{ item.nomor }}"
+                        class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+
+                <div class="w-full md:flex-1">
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Deskripsi Capaian {{ kategori_label }} BPI</label>
+                    <textarea name="skl_{{ item.nomor }}_deskripsi" rows="2" placeholder="Tuliskan rumusan capaian {{ kategori_label|lower }} BPI..."
+                        class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs leading-relaxed text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none">{{ item.deskripsi }}</textarea>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end">
+            <button type="submit" class="px-6 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-sm font-bold shadow transition-colors flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                Simpan Perubahan {{ kategori_label }} BPI
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+    const maxSklRows = {{ max_rows }};
+    function addSklRow() {
+        const container = document.getElementById('sklRowsContainer');
+        const currentCount = container.querySelectorAll('.skl-row').length;
+        if (currentCount >= maxSklRows) {
+            alert('Maksimal ' + maxSklRows + ' baris SKL.');
+            return;
+        }
+        const nextNum = currentCount + 1;
+        const row = document.createElement('div');
+        row.className = 'skl-row p-4 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-slate-50 transition-colors flex flex-col md:flex-row items-start md:items-center gap-4';
+        row.innerHTML = `
+            <div class="w-12 h-10 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0">
+                #${nextNum}
+            </div>
+            <div class="w-full md:w-36 shrink-0">
+                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">NO SKL</label>
+                <input type="text" name="skl_${nextNum}_no" value="SKL ${nextNum}" placeholder="SKL ${nextNum}"
+                    class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            </div>
+            <div class="w-full md:flex-1">
+                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Deskripsi Capaian {{ kategori_label }} BPI</label>
+                <textarea name="skl_${nextNum}_deskripsi" rows="2" placeholder="Tuliskan rumusan capaian {{ kategori_label|lower }} BPI..."
+                    class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs leading-relaxed text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+            </div>
+        `;
+        container.appendChild(row);
+        document.getElementById('rowCountLabel').textContent = nextNum;
+        if (nextNum >= maxSklRows) {
+            document.getElementById('btnAddRow').disabled = true;
+            document.getElementById('btnAddRow').classList.add('opacity-50', 'cursor-not-allowed');
+        }
+    }
+</script>
+{% endblock %}

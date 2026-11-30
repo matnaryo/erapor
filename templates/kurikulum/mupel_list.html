@@ -10,17 +10,12 @@
     <div class="bg-gradient-to-r from-emerald-800 to-emerald-950 rounded-xl p-6 text-white shadow-md">
         <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div>
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 mb-2">
-                    SDIT Luqman Al Hakim Sleman
-                </span>
                 <h2 class="text-xl font-bold tracking-tight">{% if user_role == 'GURU_MAPEL' %}Mata Pelajaran yang Diampu{% else %}Mata Pelajaran Resmi Kurikulum Merdeka Plus{% endif %}</h2>
+                {% if user_role == 'GURU_MAPEL' %}
                 <p class="text-xs text-emerald-100/80 mt-1 max-w-2xl leading-relaxed">
-                    {% if user_role == 'GURU_MAPEL' %}
-                    Daftar mata pelajaran yang Anda ampu pada Tahun Ajaran & Semester aktif SDIT Luqman Al Hakim Sleman.
-                    {% else %}
-                    Struktur kurikulum mencakup 8 Mata Pelajaran Umum, 2 Mata Pelajaran Pilihan Khas (Koding & AI, Bahasa Arab), serta 1 Muatan Lokal Wajib (Bahasa Jawa) yang dicetak pada Rapor eLHaEs.
-                    {% endif %}
+                    Daftar mata pelajaran yang Anda ampu pada Tahun Ajaran & Semester aktif.
                 </p>
+                {% endif %}
             </div>
             {% if user_role == 'SUPERADMIN' or user_role == 'KURIKULUM' %}
             <div class="flex items-center gap-2">
@@ -46,11 +41,11 @@
             <table class="w-full text-left border-collapse text-sm">
                 <thead>
                     <tr class="bg-slate-100/70 text-slate-600 text-xs uppercase tracking-wider font-semibold border-b border-slate-200">
-                        <th class="py-3 px-4 w-12 text-center">No</th>
-                        <th class="py-3 px-4 w-28">Kode</th>
+                        <th class="py-3 px-4 w-14 text-center">No</th>
+                        <th class="py-3 px-4 w-28 whitespace-nowrap">Kode</th>
                         <th class="py-3 px-4">Nama Mata Pelajaran</th>
-                        <th class="py-3 px-4 w-32 text-center">Status</th>
-                        <th class="py-3 px-4 w-40 text-right">Aksi</th>
+                        <th class="py-3 px-4 w-28 text-center whitespace-nowrap">Status</th>
+                        <th class="py-3 px-4 w-52 text-right whitespace-nowrap">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -59,11 +54,11 @@
                         <td class="py-3 px-4 text-center font-bold text-slate-500">{{ m.urutan }}</td>
                         <td class="py-3 px-4 font-mono text-xs font-bold text-emerald-700">{{ m.kode }}</td>
                         <td class="py-3 px-4 font-semibold text-slate-800">{{ m.nama }}</td>
-                        <td class="py-3 px-4 text-center">
+                        <td class="py-3 px-4 text-center whitespace-nowrap">
                             <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Aktif</span>
                         </td>
-                        <td class="py-3 px-4 text-right space-x-2">
-                            <a href="{% url 'tp_list' %}?mupel={{ m.id }}" class="text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded transition-colors">
+                        <td class="py-3 px-4 text-right whitespace-nowrap">
+                            <a href="{% url 'tp_list' %}?mupel={{ m.id }}" class="inline-flex items-center whitespace-nowrap text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg transition-colors">
                                 Tujuan Pembelajaran
                             </a>
                         </td>
@@ -91,11 +86,11 @@
             <table class="w-full text-left border-collapse text-sm">
                 <thead>
                     <tr class="bg-slate-100/70 text-slate-600 text-xs uppercase tracking-wider font-semibold border-b border-slate-200">
-                        <th class="py-3 px-4 w-12 text-center">No</th>
-                        <th class="py-3 px-4 w-28">Kode</th>
+                        <th class="py-3 px-4 w-14 text-center">No</th>
+                        <th class="py-3 px-4 w-28 whitespace-nowrap">Kode</th>
                         <th class="py-3 px-4">Nama Mata Pelajaran</th>
-                        <th class="py-3 px-4 w-32 text-center">Status</th>
-                        <th class="py-3 px-4 w-40 text-right">Aksi</th>
+                        <th class="py-3 px-4 w-28 text-center whitespace-nowrap">Status</th>
+                        <th class="py-3 px-4 w-52 text-right whitespace-nowrap">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -104,11 +99,11 @@
                         <td class="py-3 px-4 text-center font-bold text-slate-500">{{ m.urutan }}</td>
                         <td class="py-3 px-4 font-mono text-xs font-bold text-blue-700">{{ m.kode }}</td>
                         <td class="py-3 px-4 font-semibold text-slate-800">{{ m.nama }}</td>
-                        <td class="py-3 px-4 text-center">
+                        <td class="py-3 px-4 text-center whitespace-nowrap">
                             <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Aktif</span>
                         </td>
-                        <td class="py-3 px-4 text-right space-x-2">
-                            <a href="{% url 'tp_list' %}?mupel={{ m.id }}" class="text-xs font-bold text-blue-700 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded transition-colors">
+                        <td class="py-3 px-4 text-right whitespace-nowrap">
+                            <a href="{% url 'tp_list' %}?mupel={{ m.id }}" class="inline-flex items-center whitespace-nowrap text-xs font-bold text-blue-700 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors">
                                 Tujuan Pembelajaran
                             </a>
                         </td>
@@ -136,11 +131,11 @@
             <table class="w-full text-left border-collapse text-sm">
                 <thead>
                     <tr class="bg-slate-100/70 text-slate-600 text-xs uppercase tracking-wider font-semibold border-b border-slate-200">
-                        <th class="py-3 px-4 w-12 text-center">No</th>
-                        <th class="py-3 px-4 w-28">Kode</th>
+                        <th class="py-3 px-4 w-14 text-center">No</th>
+                        <th class="py-3 px-4 w-28 whitespace-nowrap">Kode</th>
                         <th class="py-3 px-4">Nama Mata Pelajaran</th>
-                        <th class="py-3 px-4 w-32 text-center">Status</th>
-                        <th class="py-3 px-4 w-40 text-right">Aksi</th>
+                        <th class="py-3 px-4 w-28 text-center whitespace-nowrap">Status</th>
+                        <th class="py-3 px-4 w-52 text-right whitespace-nowrap">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -149,11 +144,11 @@
                         <td class="py-3 px-4 text-center font-bold text-slate-500">{{ m.urutan }}</td>
                         <td class="py-3 px-4 font-mono text-xs font-bold text-amber-700">{{ m.kode }}</td>
                         <td class="py-3 px-4 font-semibold text-slate-800">{{ m.nama }}</td>
-                        <td class="py-3 px-4 text-center">
+                        <td class="py-3 px-4 text-center whitespace-nowrap">
                             <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Aktif</span>
                         </td>
-                        <td class="py-3 px-4 text-right space-x-2">
-                            <a href="{% url 'tp_list' %}?mupel={{ m.id }}" class="text-xs font-bold text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 px-2.5 py-1 rounded transition-colors">
+                        <td class="py-3 px-4 text-right whitespace-nowrap">
+                            <a href="{% url 'tp_list' %}?mupel={{ m.id }}" class="inline-flex items-center whitespace-nowrap text-xs font-bold text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 rounded-lg transition-colors">
                                 Tujuan Pembelajaran
                             </a>
                         </td>

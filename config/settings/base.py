@@ -45,6 +45,7 @@ LOCAL_APPS = [
     'apps.ai_assistant.apps.AiAssistantConfig',
     'apps.export_import.apps.ExportImportConfig',
     'apps.printing.apps.PrintingConfig',
+    'apps.bpi.apps.BpiConfig',
 ]
 
 INSTALLED_APPS = UNFOLD_APPS + DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -115,11 +116,10 @@ MEDIA_ROOT = BASE_DIR / 'media'
 # Default primary key field type
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# Local AI Configuration (Ollama on Dell T30)
+# Local AI Configuration (Ollama)
 OLLAMA_BASE_URL = os.getenv('OLLAMA_BASE_URL', 'http://localhost:11434')
-OLLAMA_MODEL = os.getenv('OLLAMA_MODEL', 'qwen2.5:1.5b')
-if not OLLAMA_MODEL or 'qwen3' in OLLAMA_MODEL.lower():
-    OLLAMA_MODEL = 'qwen2.5:1.5b'
+OLLAMA_MODEL = os.getenv('OLLAMA_MODEL', 'qwen2.5:1.5b').strip() or 'qwen2.5:1.5b'
+DEVICE_NAME = os.getenv('DEVICE_NAME', '').strip()
 
 # School Profile Defaults
 DEFAULT_KOTA = os.getenv('DEFAULT_KOTA', 'Sleman')

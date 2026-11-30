@@ -7,7 +7,7 @@
 <div class="space-y-6">
 
   <!-- Welcome Banner -->
-  <div class="bg-gradient-to-r from-emerald-800 via-teal-800 to-slate-900 rounded-2xl text-white p-6 sm:p-8 shadow-md relative overflow-hidden">
+  <div class="bg-gradient-to-r from-emerald-800 to-emerald-950 rounded-xl text-white p-6 sm:p-8 shadow-md relative overflow-hidden">
     <div class="absolute -right-8 -bottom-8 w-48 h-48 bg-emerald-500/20 rounded-full blur-3xl"></div>
     <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
@@ -15,7 +15,7 @@
           <span>Peran Aktif:</span>
           <strong class="text-white">{{ user_role|default:"Pendidik" }}</strong>
         </div>
-        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Ahlan wa Sahlan, {{ profil_pendidik.nama_lengkap|default:user.username }}!</h1>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Selamat datang, {{ profil_pendidik.nama_lengkap|default:user.username }}!</h1>
         <p class="text-xs sm:text-sm text-emerald-100/90 mt-1">
           Aplikasi e-Rapor Kurikulum Merdeka & Asisten AI Lokal &mdash; {{ sekolah_aktif.nama|default:"SDIT Luqman Al Hakim Sleman" }}
         </p>
@@ -41,7 +41,7 @@
         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
       </div>
       <div>
-        <div class="text-xs text-slate-500 font-medium">Total Murid</div>
+        <div class="text-xs text-slate-500 font-medium">{{ label_murid|default:"Total Murid" }}</div>
         <div class="text-xl font-bold text-slate-800">{{ total_murid }}</div>
       </div>
     </div>
@@ -52,7 +52,7 @@
         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
       </div>
       <div>
-        <div class="text-xs text-slate-500 font-medium">Rombel / Kelas</div>
+        <div class="text-xs text-slate-500 font-medium">{{ label_kelas|default:"Rombel / Kelas" }}</div>
         <div class="text-xl font-bold text-slate-800">{{ total_kelas }}</div>
       </div>
     </div>
@@ -63,7 +63,7 @@
         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
       </div>
       <div>
-        <div class="text-xs text-slate-500 font-medium">Mata Pelajaran</div>
+        <div class="text-xs text-slate-500 font-medium">{% if user_role == 'GURU_MAPEL' %}Mupel Diampu{% else %}Mata Pelajaran{% endif %}</div>
         <div class="text-xl font-bold text-slate-800">{{ total_mupel }}</div>
       </div>
     </div>
@@ -138,93 +138,6 @@
         </div>
       </div>
 
-      <!-- Quick Action Buttons -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
-        <a href="{% url 'murid_list' %}?kelas={{ kelas_asuhan.id }}" class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-900 text-xs font-semibold flex items-center gap-2.5 transition">
-          <span class="p-1.5 bg-emerald-600 text-white rounded-lg">📋</span>
-          <div>
-            <div>Daftar Murid Kelas</div>
-            <div class="text-[10px] text-emerald-700 font-normal">Cetak rapor & kelola data</div>
-          </div>
-        </a>
-
-        <a href="{% url 'ai_generate_notes_kelas' kelas_id=kelas_asuhan.id %}" class="p-3 rounded-xl border border-purple-200 bg-purple-50/70 hover:bg-purple-100 text-purple-900 text-xs font-semibold flex items-center gap-2.5 transition">
-          <span class="p-1.5 bg-purple-600 text-white rounded-lg">🤖</span>
-          <div>
-            <div>Asisten AI Massal</div>
-            <div class="text-[10px] text-purple-700 font-normal">{{ ai_model_name|default:"qwen2.5:1.5b" }} Local Active</div>
-          </div>
-        </a>
-
-        <a href="{% url 'class_print_list' kelas_id=kelas_asuhan.id %}" class="p-3 rounded-xl border border-blue-200 bg-blue-50/70 hover:bg-blue-100 text-blue-900 text-xs font-semibold flex items-center gap-2.5 transition">
-          <span class="p-1.5 bg-blue-600 text-white rounded-lg">🖨️</span>
-          <div>
-            <div>Cetak Kover (3 Hal)</div>
-            <div class="text-[10px] text-blue-700 font-normal">Kover luar & identitas</div>
-          </div>
-        </a>
-
-        <a href="{% url 'class_print_list' kelas_id=kelas_asuhan.id %}" class="p-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-semibold flex items-center gap-2.5 transition">
-          <span class="p-1.5 bg-slate-700 text-white rounded-lg">📄</span>
-          <div>
-            <div>Rapor 6 Halaman A4</div>
-            <div class="text-[10px] text-slate-600 font-normal">Bebas tabrak margin 2cm</div>
-          </div>
-        </a>
-      </div>
-
-      <!-- Tabel Daftar Murid Kelas Asuhan -->
-      <div id="daftarMurid" class="pt-4">
-        <h3 class="text-sm font-bold text-slate-800 mb-3">Daftar Murid Kelas {{ kelas_asuhan.nama }} ({{ total_anggota_kelas }} Murid)</h3>
-        <div class="overflow-x-auto rounded-xl border border-slate-200">
-          <table class="w-full text-xs text-left">
-            <thead class="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
-              <tr>
-                <th class="p-3 text-center w-12">No</th>
-                <th class="p-3 w-28">NIS / NISN</th>
-                <th class="p-3">Nama Lengkap Murid</th>
-                <th class="p-3 text-center w-16">L/P</th>
-                <th class="p-3 text-center w-36">Status Nilai Rapor</th>
-                <th class="p-3 text-center w-48">Aksi</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100 bg-white">
-              {% for anggota in murid_kelas_list %}
-                <tr class="hover:bg-slate-50/80 transition">
-                  <td class="p-3 text-center font-bold text-slate-600">{{ anggota.nomor_absen }}</td>
-                  <td class="p-3 font-mono text-[11px] text-slate-500">{{ anggota.murid.nis }} / {{ anggota.murid.nisn }}</td>
-                  <td class="p-3 font-semibold text-slate-800 uppercase">{{ anggota.murid.nama_lengkap }}</td>
-                  <td class="p-3 text-center">
-                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold {% if anggota.murid.jenis_kelamin == 'L' %}bg-blue-100 text-blue-700{% else %}bg-pink-100 text-pink-700{% endif %}">
-                      {{ anggota.murid.jenis_kelamin }}
-                    </span>
-                  </td>
-                  <td class="p-3 text-center">
-                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      ✓ 11 Mupel Terisi
-                    </span>
-                  </td>
-                  <td class="p-3 text-center">
-                    <div class="inline-flex items-center gap-1.5">
-                      <a href="{% url 'rapor_print' anggota_id=anggota.id %}" target="_blank" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-medium transition shadow-2xs">
-                        📄 Cetak Rapor
-                      </a>
-                      <a href="{% url 'murid_detail' pk=anggota.murid.id %}" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition">
-                        Detail
-                      </a>
-                    </div>
-                  </td>
-                </tr>
-              {% empty %}
-                <tr>
-                  <td colspan="6" class="p-6 text-center text-slate-400">Belum ada murid yang terdaftar di kelas ini.</td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
     </div>
   {% endif %}
 
@@ -287,9 +200,6 @@
                 <td class="p-3 text-center font-bold text-emerald-700">{{ r.total_murid }} Murid</td>
                 <td class="p-3 text-center">
                   <div class="inline-flex items-center gap-1.5">
-                    <a href="?kelas={{ r.kelas.id }}" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-[11px] font-semibold transition">
-                      Buka di Dasbor
-                    </a>
                     <a href="{% url 'class_print_list' kelas_id=r.kelas.id %}" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[11px] font-semibold transition">
                       Cetak Rapor
                     </a>

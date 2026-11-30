@@ -59,6 +59,7 @@ class Pendidik(models.Model):
         ('KURIKULUM', 'Tim Kurikulum'),
         ('WALI_KELAS', 'Wali Kelas'),
         ('GURU_MAPEL', 'Guru Mata Pelajaran'),
+        ('GURU_QURAN', 'Guru Quran'),
         ('PEMBINA_EKSKUL', 'Pembina Ekstrakurikuler'),
     ]
 

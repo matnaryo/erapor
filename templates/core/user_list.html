@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+
+{% block title %}Manajemen Pengguna - e-Rapor eLHaEs{% endblock %}
+{% block page_title %}Manajemen Pengguna{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="bg-gradient-to-r from-emerald-800 to-emerald-950 rounded-xl shadow-md p-6 text-white flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div>
+      <h2 class="text-xl font-bold tracking-tight text-white">Manajemen Pengguna</h2>
+      <p class="text-xs text-emerald-100/80 mt-0.5">Kelola akun login, status aktif, dan kata sandi pengguna aplikasi.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <form method="get" class="flex items-center gap-2">
+        <input type="text" name="q" value="{{ query }}" placeholder="Cari username / nama..." class="px-3 py-1.5 text-xs rounded-lg border border-emerald-700 bg-emerald-950/60 text-white placeholder-emerald-200/60 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+        <button type="submit" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg text-xs font-semibold transition">Cari</button>
+      </form>
+      <a href="{% url 'user_create' %}" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold shadow transition">
+        + Tambah Pengguna
+      </a>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-xs text-left">
+        <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+          <tr>
+            <th class="p-3.5">Username</th>
+            <th class="p-3.5">Nama / Profil Pendidik</th>
+            <th class="p-3.5">Peran RBAC</th>
+            <th class="p-3.5 text-center">Status</th>
+            <th class="p-3.5 text-center">Aksi</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for u in users_list %}
+          <tr class="hover:bg-slate-50/70 transition">
+            <td class="p-3.5 font-mono font-semibold text-slate-800">{{ u.username }}</td>
+            <td class="p-3.5">
+              <div class="font-semibold text-slate-800">{{ u.profil_pendidik.nama_lengkap|default:u.get_full_name|default:"-" }}</div>
+              <div class="text-[11px] text-slate-400">{{ u.email|default:"-" }}</div>
+            </td>
+            <td class="p-3.5">
+              {% if u.profil_pendidik %}
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                {{ u.profil_pendidik.get_role_display }}
+              </span>
+              {% elif u.is_superuser %}
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Superuser</span>
+              {% else %}
+              <span class="text-slate-400">Belum ada profil</span>
+              {% endif %}
+            </td>
+            <td class="p-3.5 text-center">
+              {% if u.is_active %}
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Aktif</span>
+              {% else %}
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">Nonaktif</span>
+              {% endif %}
+            </td>
+            <td class="p-3.5 text-center">
+              <a href="{% url 'user_update' pk=u.pk %}" class="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-semibold transition">
+                Edit / Reset Sandi
+              </a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" class="p-8 text-center text-slate-400">Tidak ada pengguna ditemukan.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

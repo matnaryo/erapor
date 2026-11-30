@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+
+{% block title %}Matriks Penilaian BPI - e-Rapor eLHaEs{% endblock %}
+{% block page_title %}Matriks Penilaian BPI{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Top Bar: Filter Kelas -->
+  <div class="bg-gradient-to-r from-emerald-800 to-emerald-950 rounded-xl shadow-md p-6 text-white flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+    <div>
+      <h2 class="text-xl font-bold tracking-tight text-white">
+        Matriks BPI &bull; Kelas {{ selected_kelas.nama|default:'-' }}
+      </h2>
+      <p class="text-xs text-emerald-100/80 mt-0.5">
+        Isikan nilai <strong class="text-white">Skala 1 - 4</strong> untuk setiap SKL Kognitif &amp; Praktik aktif.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+      {% if user_role != 'WALI_KELAS' or kelas_list|length > 1 %}
+      <form method="get" action="{% url 'bpi_matrix' %}" class="flex items-center gap-2">
+        <label class="text-xs font-bold text-emerald-200 uppercase tracking-wider">Rombel:</label>
+        <select name="kelas" onchange="this.form.submit()" class="px-3 py-2 bg-emerald-950/70 border border-emerald-700 rounded-xl text-xs font-bold text-white focus:outline-none focus:ring-2 focus:ring-emerald-400">
+          {% for k in kelas_list %}
+          <option value="{{ k.id }}" {% if selected_kelas and selected_kelas.id == k.id %}selected{% endif %}>
+            Kelas {{ k.nama }} (Fase {{ k.fase.kode }})
+          </option>
+          {% endfor %}
+        </select>
+      </form>
+      {% elif selected_kelas %}
+      <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-100 border border-emerald-400/30">
+        Kelas {{ selected_kelas.nama }} (Fase {{ selected_kelas.fase.kode }})
+      </span>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if selected_kelas %}
+  <!-- Legend Banner: Skala 4 & Konversi Predikat (Sama dengan Matriks Kokurikuler) -->
+  <div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl p-4 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-xs">
+    <div class="flex items-center gap-2">
+      <span class="text-lg">⚖️</span>
+      <div>
+        <div class="font-bold text-slate-200">Standar Konversi Nilai BPI (Skala 4):</div>
+        <div class="text-[11px] text-slate-400">Sama dengan standar Matriks Kokurikuler: nilai Skala 4 dikonversi otomatis ke predikat.</div>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+      <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">3.20 - 4.00 : A</span>
+      <span class="px-2.5 py-1 rounded-lg bg-blue-500/20 text-blue-300 border border-blue-400/30">2.80 - 3.19 : B</span>
+      <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/30">2.40 - 2.79 : C</span>
+      <span class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-400/30">&lt; 2.40 : D</span>
+    </div>
+  </div>
+
+  {% if skl_cols %}
+  <form method="post" action="{% url 'bpi_matrix_kelas' selected_kelas.id %}">
+    {% csrf_token %}
+    <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span class="text-xs font-bold text-slate-700">Matriks BPI ({{ row_data|length }} Murid &bull; {{ skl_cols|length }} SKL Aktif)</span>
+        </div>
+        <button type="submit" class="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold shadow-sm transition-all flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+          Simpan Matriks BPI
+        </button>
+      </div>
+
+      <div class="overflow-x-auto relative max-h-[750px]">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="sticky top-0 z-30 bg-slate-100 text-slate-700 font-bold uppercase text-[11px] border-b border-slate-300 shadow-xs">
+            <tr>
+              <th class="py-3 px-3 w-10 text-center sticky left-0 z-40 bg-slate-100 border-r border-slate-200">No</th>
+              <th class="py-3 px-4 min-w-[190px] w-48 sticky left-10 z-40 bg-slate-100 border-r-2 border-slate-300">Nama Murid</th>
+              {% for col in skl_cols %}
+              <th class="py-2.5 px-3 text-center border-r border-slate-300 {% if col.kategori == 'Kognitif' %}bg-emerald-50 text-emerald-950{% else %}bg-blue-50 text-blue-950{% endif %}" title="{{ col.deskripsi }}">
+                <div>{{ col.kategori }} &bull; {{ col.no_skl }}</div>
+                <div class="text-[10px] font-normal normal-case truncate max-w-[140px] mx-auto">{{ col.deskripsi }}</div>
+              </th>
+              {% endfor %}
+              <th class="py-3 px-3 text-center w-24 bg-slate-100 border-r border-slate-200">Rata-rata</th>
+              <th class="py-3 px-3 text-center w-20 bg-slate-100">Predikat</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            {% for row in row_data %}
+            <tr class="hover:bg-slate-50/70 transition-colors">
+              <td class="py-2 px-3 text-center font-bold text-slate-500 sticky left-0 bg-white border-r border-slate-200">{{ row.anggota.nomor_absen|default:forloop.counter }}</td>
+              <td class="py-2 px-4 font-semibold text-slate-800 sticky left-10 bg-white border-r-2 border-slate-300">{{ row.anggota.murid.nama_lengkap }}</td>
+              {% for cell in row.cells %}
+              <td class="p-1.5 text-center border-r border-slate-200">
+                <input type="number" step="0.01" min="1" max="4"
+                       name="murid_{{ row.anggota.id }}_{{ cell.key }}"
+                       value="{{ cell.nilai }}"
+                       placeholder="1-4"
+                       class="w-20 px-2 py-1 text-center bg-slate-50/60 focus:bg-white border border-slate-200 rounded text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-emerald-500">
+              </td>
+              {% endfor %}
+              <td class="py-2 px-3 text-center font-mono font-bold text-slate-800 border-r border-slate-200">
+                {{ row.rata_rata|default:"-" }}
+              </td>
+              <td class="py-2 px-3 text-center">
+                {% if row.predikat %}
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">{{ row.predikat }}</span>
+                {% else %}
+                <span class="text-slate-400">-</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </form>
+  {% else %}
+  <div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-xs text-slate-500">
+    Belum ada rumusan SKL Kognitif maupun Praktik untuk Kelas {{ selected_kelas.tingkat }} Semester {{ sem_aktif.semester }}.
+    Silakan isi terlebih dahulu pada menu <strong>BPI &rarr; Input Kognitif</strong> atau <strong>Input Praktik</strong>.
+  </div>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

@@ -8,44 +8,46 @@
 <div class="space-y-6">
 
   <!-- Top Header & Navigation -->
-  <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-5">
+  <div class="bg-gradient-to-r from-emerald-800 to-emerald-950 rounded-xl shadow-md p-6 text-white">
     <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
       <div>
         <div class="flex items-center gap-2 mb-1">
-          <a href="{% url 'nilai_matrix' %}?kelas={{ kelas.id }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 transition">
+          <a href="{% url 'nilai_matrix' %}?kelas={{ kelas.id }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-200 hover:text-white transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
             Kembali ke Ringkasan Matriks
           </a>
-          <span class="text-slate-300">|</span>
-          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold 
-            {% if mupel.kategori == 'UMUM' %}bg-emerald-100 text-emerald-800
-            {% elif mupel.kategori == 'PILIHAN' %}bg-blue-100 text-blue-800
-            {% else %}bg-amber-100 text-amber-800{% endif %}">
-            {{ mupel.get_kategori_display }} (#{{ mupel.urutan }})
-          </span>
-          <span class="text-xs text-slate-500 font-medium">Kelas {{ kelas.nama }} &bull; Fase {{ fase.kode }}</span>
         </div>
-        <h1 class="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
+        <h1 class="text-2xl font-black text-white tracking-tight flex items-center gap-2">
           <span>Matriks Nilai {{ mupel.nama }}</span>
         </h1>
-        <p class="text-xs text-slate-500 mt-0.5">
-          Guru Pengampu: <strong>{{ pembelajaran.guru_pengampu.nama_lengkap }}</strong> &bull; Semester {{ sem.semester }} (T.A. {{ kelas.tahun_ajaran.nama }}) &bull; Total: <strong>{{ row_data|length }}</strong> Murid
-        </p>
       </div>
 
       <!-- Quick Action Buttons -->
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="toggleTpAccordion()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
-          <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        {% if daftar_kelas_mupel|length > 1 or user_role in 'SUPERADMIN KURIKULUM KEPALA_SEKOLAH' %}
+        <div class="flex items-center gap-1.5 bg-emerald-950/60 px-2.5 py-1.5 rounded-xl border border-emerald-700">
+          <label for="selectKelasMupel" class="text-[11px] font-bold text-emerald-200 whitespace-nowrap">Kelas:</label>
+          <select id="selectKelasMupel" onchange="if(this.value) window.location.href=this.value" class="bg-emerald-900 text-white text-xs font-bold rounded-lg px-2 py-1 border border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-400 cursor-pointer">
+            {% for pem_k in daftar_kelas_mupel %}
+            <option value="{% url 'nilai_mupel_input' pem_k.id %}" {% if pem_k.id == pembelajaran.id %}selected{% endif %}>
+              Kelas {{ pem_k.kelas.nama }} (Fase {{ pem_k.kelas.fase.kode }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+
+        <button type="button" onclick="toggleTpAccordion()" class="px-3.5 py-2 bg-emerald-900/70 hover:bg-emerald-800 text-emerald-100 border border-emerald-700 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
           <span id="labelAccordionTp">Keterangan TP (1-15)</span>
         </button>
 
-        <button type="button" onclick="recalculateAllRows()" class="px-3.5 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+        <button type="button" onclick="recalculateAllRows()" class="px-3.5 py-2 bg-emerald-900/70 hover:bg-emerald-800 text-emerald-100 border border-emerald-700 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
           Hitung Ulang Semua
         </button>
 
-        <button type="button" onclick="submitMatrixForm()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs transition flex items-center gap-1.5">
+        <button type="button" onclick="submitMatrixForm()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow transition flex items-center gap-1.5">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
           Simpan Matriks Nilai
         </button>

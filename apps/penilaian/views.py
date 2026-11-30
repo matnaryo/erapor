@@ -267,6 +267,31 @@ def nilai_mupel_input_view(request, pembelajaran_id):
 
     daftar_mupel_kelas = daftar_mupel_qs
 
+    # Daftar kelas untuk pindah kelas pada mata pelajaran yang sama (sesuai hak akses)
+    is_admin = request.user.is_superuser or (pendidik and pendidik.role in ['SUPERADMIN', 'KURIKULUM', 'KEPALA_SEKOLAH'])
+    if is_admin:
+        for k_item in Kelas.objects.filter(tahun_ajaran=kelas.tahun_ajaran):
+            ensure_pembelajaran_kelas(k_item, sem, k_item.wali_kelas)
+        daftar_kelas_mupel = PembelajaranKelas.objects.filter(
+            mata_pelajaran=mupel,
+            semester=sem,
+            kelas__tahun_ajaran=kelas.tahun_ajaran
+        ).select_related('kelas', 'kelas__fase').order_by('kelas__tingkat', 'kelas__nama')
+    elif pendidik and pendidik.role == 'WALI_KELAS':
+        daftar_kelas_mupel = PembelajaranKelas.objects.filter(
+            mata_pelajaran=mupel,
+            semester=sem,
+            kelas__in=pendidik.kelas_asuhan.all()
+        ).select_related('kelas', 'kelas__fase').order_by('kelas__tingkat', 'kelas__nama')
+    elif pendidik and pendidik.role == 'GURU_MAPEL':
+        daftar_kelas_mupel = PembelajaranKelas.objects.filter(
+            mata_pelajaran=mupel,
+            semester=sem,
+            guru_pengampu=pendidik
+        ).select_related('kelas', 'kelas__fase').order_by('kelas__tingkat', 'kelas__nama')
+    else:
+        daftar_kelas_mupel = PembelajaranKelas.objects.filter(id=pembelajaran.id).select_related('kelas', 'kelas__fase')
+
     context = {
         'pembelajaran': pembelajaran,
         'kelas': kelas,
@@ -279,6 +304,7 @@ def nilai_mupel_input_view(request, pembelajaran_id):
         'active_tp_indices': active_tp_indices,
         'tp_range': list(range(1, 16)),
         'daftar_mupel_kelas': daftar_mupel_kelas,
+        'daftar_kelas_mupel': daftar_kelas_mupel,
     }
     return render(request, 'penilaian/nilai_mupel_input.html', context)
 
@@ -355,13 +381,13 @@ def kokurikuler_input_view(request, kelas_id=None):
     sem_aktif = Semester.objects.filter(is_active=True).first()
     ta_aktif = TahunAjaran.objects.filter(is_active=True).first()
 
-    kelas_list = Kelas.objects.filter(tahun_ajaran=ta_aktif) if ta_aktif else Kelas.objects.all()
+    kelas_list = Kelas.objects.filter(tahun_ajaran=ta_aktif).order_by('tingkat', 'nama') if ta_aktif else Kelas.objects.all().order_by('tingkat', 'nama')
     if pendidik and pendidik.role == 'WALI_KELAS':
         kelas_asuhan = pendidik.kelas_asuhan.filter(tahun_ajaran=ta_aktif).first() or pendidik.kelas_asuhan.first()
         target_kelas_id = kelas_asuhan.id if kelas_asuhan else None
-        kelas_list = Kelas.objects.filter(id=kelas_asuhan.id) if kelas_asuhan else Kelas.objects.none()
+        kelas_list = Kelas.objects.filter(id=kelas_asuhan.id).order_by('tingkat', 'nama') if kelas_asuhan else Kelas.objects.none()
     else:
-        target_kelas_id = kelas_id or request.GET.get('kelas') or (kelas_list.first().id if kelas_list.exists() else None)
+        target_kelas_id = request.GET.get('kelas') or kelas_id or (kelas_list.first().id if kelas_list.exists() else None)
 
     kelas = get_object_or_404(Kelas, id=target_kelas_id) if target_kelas_id else None
     if not kelas:
@@ -440,20 +466,24 @@ def kokurikuler_matrix_view(request, kelas_id=None):
     sem_aktif = Semester.objects.filter(is_active=True).first()
     ta_aktif = TahunAjaran.objects.filter(is_active=True).first()
 
-    kelas_list = Kelas.objects.filter(tahun_ajaran=ta_aktif) if ta_aktif else Kelas.objects.all()
-    if pendidik and pendidik.role == 'WALI_KELAS':
-        kelas_asuhan = pendidik.kelas_asuhan.filter(tahun_ajaran=ta_aktif).first() or pendidik.kelas_asuhan.first()
-        target_kelas_id = kelas_asuhan.id if kelas_asuhan else None
-        kelas_list = Kelas.objects.filter(id=kelas_asuhan.id) if kelas_asuhan else Kelas.objects.none()
+    is_admin = user.is_superuser or (pendidik and pendidik.role in ['SUPERADMIN', 'KURIKULUM', 'KEPALA_SEKOLAH'])
+    base_kelas_qs = Kelas.objects.filter(tahun_ajaran=ta_aktif).order_by('tingkat', 'nama') if ta_aktif else Kelas.objects.all().order_by('tingkat', 'nama')
+
+    if is_admin:
+        kelas_list = base_kelas_qs
+    elif pendidik:
+        kelas_list = pendidik.kelas_asuhan.filter(tahun_ajaran=ta_aktif).order_by('tingkat', 'nama') if ta_aktif else pendidik.kelas_asuhan.all().order_by('tingkat', 'nama')
     else:
-        target_kelas_id = kelas_id or request.GET.get('kelas') or (kelas_list.first().id if kelas_list.exists() else None)
+        kelas_list = Kelas.objects.none()
 
-    selected_kelas = get_object_or_404(Kelas, id=target_kelas_id) if target_kelas_id else None
-
-    if pendidik and pendidik.role == 'WALI_KELAS' and selected_kelas:
-        if selected_kelas.wali_kelas_id != pendidik.id and not user.is_superuser:
+    requested_kelas_id = request.GET.get('kelas') or kelas_id
+    if requested_kelas_id:
+        selected_kelas = get_object_or_404(Kelas, id=requested_kelas_id)
+        if not is_admin and not kelas_list.filter(id=selected_kelas.id).exists():
             messages.error(request, "Anda hanya berwenang mengelola data kelas yang Anda ampu sebagai wali kelas.")
             return redirect('dashboard')
+    else:
+        selected_kelas = kelas_list.first()
 
     row_data = []
     tp_descriptions = {}
@@ -679,20 +709,24 @@ def ekskul_matrix_view(request, kelas_id=None):
     sem_aktif = Semester.objects.filter(is_active=True).first()
     ta_aktif = TahunAjaran.objects.filter(is_active=True).first()
 
-    kelas_list = Kelas.objects.filter(tahun_ajaran=ta_aktif) if ta_aktif else Kelas.objects.all()
-    if pendidik and pendidik.role == 'WALI_KELAS':
-        kelas_asuhan = pendidik.kelas_asuhan.filter(tahun_ajaran=ta_aktif).first() or pendidik.kelas_asuhan.first()
-        target_kelas_id = kelas_asuhan.id if kelas_asuhan else None
-        kelas_list = Kelas.objects.filter(id=kelas_asuhan.id) if kelas_asuhan else Kelas.objects.none()
+    is_admin = user.is_superuser or (pendidik and pendidik.role in ['SUPERADMIN', 'KURIKULUM', 'KEPALA_SEKOLAH'])
+    base_kelas_qs = Kelas.objects.filter(tahun_ajaran=ta_aktif).order_by('tingkat', 'nama') if ta_aktif else Kelas.objects.all().order_by('tingkat', 'nama')
+
+    if is_admin:
+        kelas_list = base_kelas_qs
+    elif pendidik:
+        kelas_list = pendidik.kelas_asuhan.filter(tahun_ajaran=ta_aktif).order_by('tingkat', 'nama') if ta_aktif else pendidik.kelas_asuhan.all().order_by('tingkat', 'nama')
     else:
-        target_kelas_id = kelas_id or request.GET.get('kelas') or (kelas_list.first().id if kelas_list.exists() else None)
+        kelas_list = Kelas.objects.none()
 
-    selected_kelas = get_object_or_404(Kelas, id=target_kelas_id) if target_kelas_id else None
-
-    if pendidik and pendidik.role == 'WALI_KELAS' and selected_kelas:
-        if selected_kelas.wali_kelas_id != pendidik.id and not user.is_superuser:
+    requested_kelas_id = request.GET.get('kelas') or kelas_id
+    if requested_kelas_id:
+        selected_kelas = get_object_or_404(Kelas, id=requested_kelas_id)
+        if not is_admin and not kelas_list.filter(id=selected_kelas.id).exists():
             messages.error(request, "Anda hanya berwenang mengelola data kelas yang Anda ampu sebagai wali kelas.")
             return redirect('dashboard')
+    else:
+        selected_kelas = kelas_list.first()
 
     row_data = []
     if selected_kelas:
@@ -730,7 +764,7 @@ def ekskul_matrix_view(request, kelas_id=None):
                         ).delete()
 
             messages.success(request, f"Alhamdulillaah, data penilaian Ekstrakurikuler kelas {selected_kelas.nama} berhasil disimpan.")
-            return redirect(f"{request.path}?kelas={selected_kelas.id}")
+            return redirect('ekskul_matrix_kelas', kelas_id=selected_kelas.id)
 
         for a in anggota_list:
             slots = []
@@ -773,20 +807,24 @@ def prestasi_matrix_view(request, kelas_id=None):
     sem_aktif = Semester.objects.filter(is_active=True).first()
     ta_aktif = TahunAjaran.objects.filter(is_active=True).first()
 
-    kelas_list = Kelas.objects.filter(tahun_ajaran=ta_aktif) if ta_aktif else Kelas.objects.all()
-    if pendidik and pendidik.role == 'WALI_KELAS':
-        kelas_asuhan = pendidik.kelas_asuhan.filter(tahun_ajaran=ta_aktif).first() or pendidik.kelas_asuhan.first()
-        target_kelas_id = kelas_asuhan.id if kelas_asuhan else None
-        kelas_list = Kelas.objects.filter(id=kelas_asuhan.id) if kelas_asuhan else Kelas.objects.none()
+    is_admin = user.is_superuser or (pendidik and pendidik.role in ['SUPERADMIN', 'KURIKULUM', 'KEPALA_SEKOLAH'])
+    base_kelas_qs = Kelas.objects.filter(tahun_ajaran=ta_aktif).order_by('tingkat', 'nama') if ta_aktif else Kelas.objects.all().order_by('tingkat', 'nama')
+
+    if is_admin:
+        kelas_list = base_kelas_qs
+    elif pendidik:
+        kelas_list = pendidik.kelas_asuhan.filter(tahun_ajaran=ta_aktif).order_by('tingkat', 'nama') if ta_aktif else pendidik.kelas_asuhan.all().order_by('tingkat', 'nama')
     else:
-        target_kelas_id = kelas_id or request.GET.get('kelas') or (kelas_list.first().id if kelas_list.exists() else None)
+        kelas_list = Kelas.objects.none()
 
-    selected_kelas = get_object_or_404(Kelas, id=target_kelas_id) if target_kelas_id else None
-
-    if pendidik and pendidik.role == 'WALI_KELAS' and selected_kelas:
-        if selected_kelas.wali_kelas_id != pendidik.id and not user.is_superuser:
+    requested_kelas_id = request.GET.get('kelas') or kelas_id
+    if requested_kelas_id:
+        selected_kelas = get_object_or_404(Kelas, id=requested_kelas_id)
+        if not is_admin and not kelas_list.filter(id=selected_kelas.id).exists():
             messages.error(request, "Anda hanya berwenang mengelola data kelas yang Anda ampu sebagai wali kelas.")
             return redirect('dashboard')
+    else:
+        selected_kelas = kelas_list.first()
 
     row_data = []
     if selected_kelas:
@@ -979,13 +1017,38 @@ def ekskul_prestasi_input_view(request, anggota_id):
 
 @login_required(login_url='login')
 @role_required(['SUPERADMIN', 'KURIKULUM', 'WALI_KELAS'])
-def rekap_absen_input_view(request, kelas_id):
+def rekap_absen_input_view(request, kelas_id=None):
     """
     Formulir input Rekapitulasi Ketidakhadiran (Sakit, Izin, Alpa) per kelas.
     Ditampilkan di Halaman 6 dokumen rapor.
     """
-    kelas = get_object_or_404(Kelas, id=kelas_id)
+    user = request.user
+    pendidik = getattr(user, 'profil_pendidik', None)
+    ta_aktif = TahunAjaran.objects.filter(is_active=True).first()
     sem_aktif = Semester.objects.filter(is_active=True).first()
+
+    is_admin = user.is_superuser or (pendidik and pendidik.role in ['SUPERADMIN', 'KURIKULUM', 'KEPALA_SEKOLAH'])
+    base_kelas_qs = Kelas.objects.filter(tahun_ajaran=ta_aktif).order_by('tingkat', 'nama') if ta_aktif else Kelas.objects.all().order_by('tingkat', 'nama')
+
+    if is_admin:
+        kelas_list = base_kelas_qs
+    elif pendidik:
+        kelas_list = pendidik.kelas_asuhan.filter(tahun_ajaran=ta_aktif).order_by('tingkat', 'nama') if ta_aktif else pendidik.kelas_asuhan.all().order_by('tingkat', 'nama')
+    else:
+        kelas_list = Kelas.objects.none()
+
+    requested_kelas_id = request.GET.get('kelas') or kelas_id
+    if requested_kelas_id:
+        kelas = get_object_or_404(Kelas, id=requested_kelas_id)
+        if not is_admin and not kelas_list.filter(id=kelas.id).exists():
+            messages.error(request, "Anda hanya berwenang mengelola data kelas yang Anda ampu sebagai wali kelas.")
+            return redirect('dashboard')
+    else:
+        kelas = kelas_list.first()
+        if not kelas:
+            messages.warning(request, "Belum ada data kelas yang tersedia untuk akun Anda.")
+            return redirect('dashboard')
+
     anggota_list = AnggotaKelas.objects.filter(kelas=kelas).select_related('murid').order_by('nomor_absen', 'murid__nama_lengkap')
 
     absen_dict = {
@@ -1025,6 +1088,7 @@ def rekap_absen_input_view(request, kelas_id):
 
     context = {
         'kelas': kelas,
+        'kelas_list': kelas_list,
         'sem_aktif': sem_aktif,
         'row_data': row_data,
     }

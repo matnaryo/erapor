@@ -150,10 +150,10 @@ class Command(BaseCommand):
         )
         self.stdout.write(f"- Wali Kelas 'irsyad_wali': {pendidik_wali.nama_lengkap}")
 
-        # 5. Rombel / Kelas I
+        # 5. Rombel / Kelas 1A
         kelas_1, _ = Kelas.objects.get_or_create(
             tahun_ajaran=ta,
-            nama="I",
+            nama="1A",
             defaults={
                 'fase': fase_a,
                 'tingkat': 1,

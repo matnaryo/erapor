@@ -148,6 +148,14 @@ class PenilaianTests(TestCase):
         self.assertEqual(p.keterangan, 'Tingkat Kabupaten Sleman')
 
     def test_matrix_tp_post_and_save(self):
+        TujuanPembelajaran.objects.create(
+            mata_pelajaran=self.mupel, fase=self.fase_a, tingkat=1, semester=1,
+            kode="TP 2", deskripsi="Operasi hitung pengurangan konkrit.", urutan=2
+        )
+        TujuanPembelajaran.objects.create(
+            mata_pelajaran=self.mupel, fase=self.fase_a, tingkat=1, semester=1,
+            kode="TP 3", deskripsi="Mengenal bangun datar sederhana.", urutan=3
+        )
         url = reverse('nilai_mupel_input', kwargs={'pembelajaran_id': self.pembelajaran.id})
         post_data = {
             'action': 'save',
@@ -273,11 +281,13 @@ class PenilaianTests(TestCase):
             urutan=1
         )
         tps = get_tp_descriptions(self.pembelajaran)
-        # Pembelajaran kelas 1 harus mendapatkan TP milik tingkat 1
+        # Pembelajaran kelas 1 harus mendapatkan TP milik tingkat 1 saja (tanpa template bawaan)
+        self.assertEqual(len(tps), 1)
         self.assertIn(1, tps)
         self.assertEqual(tps[1], "Membilang cacah bilangan hingga 20 dan menyelesaikan operasi penjumlahan konkrit.")
         self.assertNotIn("Khusus Kelas 2", tps[1])
-        # Pastikan tidak ada TP dummy tak terdefinisi (misal TP 15)
+        # Pastikan tidak ada TP dummy tak terdefinisi (misal TP 2 atau TP 15)
+        self.assertNotIn(2, tps)
         self.assertNotIn(15, tps)
 
     def test_nilai_matrix_empty_tp_disabled(self):

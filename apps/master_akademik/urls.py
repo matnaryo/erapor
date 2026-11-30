@@ -10,4 +10,5 @@ urlpatterns = [
     path('kelas/', views.kelas_list_view, name='kelas_list'),
     path('kelas/<int:pk>/anggota/', views.kelas_anggota_view, name='kelas_anggota'),
     path('kelas/<int:kelas_id>/hapus-anggota/<int:anggota_id>/', views.kelas_hapus_anggota_view, name='kelas_hapus_anggota'),
+    path('tahun-ajaran/', views.tahun_ajaran_list_view, name='tahun_ajaran_list'),
 ]

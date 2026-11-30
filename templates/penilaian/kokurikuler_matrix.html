@@ -7,27 +7,21 @@
 {% block content %}
 <div class="space-y-6">
   <!-- Top Bar: Filter Kelas & Shortcut -->
-  <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+  <div class="bg-gradient-to-r from-emerald-800 to-emerald-950 rounded-xl shadow-md p-6 text-white flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
     <div>
-      <div class="flex items-center gap-2 mb-1">
-        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-900 border border-blue-200">
-          Dimensi P5 & Pembiasaan Islami
-        </span>
-        <span class="text-xs text-slate-500">Maksimal 7 Kolom TP &bull; 2 Sub-Kolom (Observasi & Juri) Skala 4</span>
-      </div>
-      <h2 class="text-xl font-black tracking-tight text-slate-900">
+      <h2 class="text-xl font-bold tracking-tight text-white">
         Matriks Kokurikuler &bull; Kelas {{ selected_kelas.nama|default:'-' }}
       </h2>
-      <p class="text-xs text-slate-500 mt-0.5">
-        Isikan nilai penilaian <strong>Observasi</strong> dan <strong>Juri</strong> (Skala 1 - 4). Rata-rata 2 kolom dan draf narasi gabungan ke-7 TP dirumuskan secara instan.
+      <p class="text-xs text-emerald-100/80 mt-0.5">
+        Isikan nilai penilaian <strong class="text-white">Observasi</strong> dan <strong class="text-white">Juri</strong> (Skala 1 - 4). Rata-rata 2 kolom dan draf narasi gabungan ke-7 TP dirumuskan secara instan.
       </p>
     </div>
 
     <div class="flex flex-wrap items-center gap-3">
       {% if user_role != 'WALI_KELAS' %}
-      <form method="get" class="flex items-center gap-2">
-        <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">Rombel:</label>
-        <select name="kelas" onchange="this.form.submit()" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+      <form method="get" action="{% url 'kokurikuler_matrix' %}" class="flex items-center gap-2">
+        <label class="text-xs font-bold text-emerald-200 uppercase tracking-wider">Rombel:</label>
+        <select name="kelas" onchange="this.form.submit()" class="px-3 py-2 bg-emerald-950/70 border border-emerald-700 rounded-xl text-xs font-bold text-white focus:outline-none focus:ring-2 focus:ring-emerald-400">
           {% for k in kelas_list %}
           <option value="{{ k.id }}" {% if selected_kelas and selected_kelas.id == k.id %}selected{% endif %}>
             Kelas {{ k.nama }} (Fase {{ k.fase.kode }})
@@ -37,17 +31,12 @@
       </form>
       {% else %}
       <div class="flex items-center gap-2">
-        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Rombel:</span>
-        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200">
+        <span class="text-xs font-bold text-emerald-200 uppercase tracking-wider">Rombel:</span>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-100 border border-emerald-400/30">
           Kelas {{ selected_kelas.nama }} (Fase {{ selected_kelas.fase.kode }})
         </span>
       </div>
       {% endif %}
-
-      <a href="{% url 'kokurikuler_tp_list' %}" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition flex items-center gap-1 border border-slate-200">
-        <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-        <span>Kelola TP (1-7)</span>
-      </a>
     </div>
   </div>
 

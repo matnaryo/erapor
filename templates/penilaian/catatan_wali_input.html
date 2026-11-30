@@ -7,24 +7,21 @@
 {% block content %}
 <div class="space-y-6">
     <!-- Header Card -->
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+    <div class="bg-gradient-to-r from-emerald-800 to-emerald-950 rounded-xl shadow-md p-6 text-white">
         <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div>
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
-                    Halaman 4 Rapor Resmi (Boks Narasi Justify)
-                </span>
-                <h2 class="text-2xl font-bold text-slate-800 mt-1">Catatan Wali Kelas {{ kelas.nama }}</h2>
-                <p class="text-xs text-slate-500">
-                    Wali Kelas: <strong>{{ kelas.wali_kelas.nama_lengkap }}</strong> &bull; Semester {{ sem_aktif.semester }}
+                <h2 class="text-xl font-bold tracking-tight text-white">Catatan Wali Kelas {{ kelas.nama }}</h2>
+                <p class="text-xs text-emerald-100/80 mt-0.5">
+                    Wali Kelas: <strong class="text-white">{{ kelas.wali_kelas.nama_lengkap }}</strong> &bull; Semester {{ sem_aktif.semester }}
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 {% if is_admin and kelas_list|length > 1 %}
-                <form method="get" action="{% url 'catatan_wali_input_default' %}" class="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
-                    <label for="selectRombelManual" class="text-xs font-bold text-slate-600 whitespace-nowrap flex items-center gap-1">
+                <form method="get" action="{% url 'catatan_wali_input_default' %}" class="flex items-center gap-2 bg-emerald-950/60 px-3 py-1.5 rounded-lg border border-emerald-700">
+                    <label for="selectRombelManual" class="text-xs font-bold text-emerald-200 whitespace-nowrap flex items-center gap-1">
                         <span>🏫</span> Rombel:
                     </label>
-                    <select id="selectRombelManual" name="kelas" onchange="window.location.href='{% url 'catatan_wali_input_default' %}' + this.value + '/'" class="bg-white text-slate-800 text-xs font-bold rounded px-2.5 py-1 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer">
+                    <select id="selectRombelManual" name="kelas" onchange="window.location.href='{% url 'catatan_wali_input_default' %}' + this.value + '/'" class="bg-emerald-900 text-white text-xs font-bold rounded px-2.5 py-1 border border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-400 cursor-pointer">
                         {% for k in kelas_list %}
                         <option value="{{ k.id }}" {% if kelas and kelas.id == k.id %}selected{% endif %}>
                             Kelas {{ k.nama }} (Fase {{ k.fase.kode|default:'-' }})
@@ -33,12 +30,9 @@
                     </select>
                 </form>
                 {% endif %}
-                <a href="{% url 'ai_generate_notes_kelas' kelas_id=kelas.id %}" class="px-4 py-2 bg-gradient-to-r from-emerald-700 to-teal-800 hover:from-emerald-800 hover:to-teal-900 text-white rounded-lg text-xs font-bold shadow-md transition-all flex items-center gap-1.5">
+                <a href="{% url 'ai_generate_notes_kelas' kelas_id=kelas.id %}" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold shadow transition-all flex items-center gap-1.5">
                     <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                     <span>Asisten AI Catatan ({{ ai_model_name|default:'qwen2.5:1.5b' }})</span>
-                </a>
-                <a href="{% url 'nilai_matrix' %}?kelas={{ kelas.id }}" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors">
-                    &larr; Matriks
                 </a>
             </div>
         </div>

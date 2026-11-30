@@ -7,11 +7,11 @@
 {% block content %}
 <div class="space-y-6">
     <!-- Filter Kelas & Info -->
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+    <div class="bg-gradient-to-r from-emerald-800 to-emerald-950 rounded-xl shadow-md p-6 text-white flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         {% if user_role != 'WALI_KELAS' %}
         <form method="get" class="flex flex-wrap items-center gap-3">
-            <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">Pilih Rombel / Kelas:</label>
-            <select name="kelas" onchange="this.form.submit()" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <label class="text-xs font-bold text-emerald-200 uppercase tracking-wider">Pilih Rombel / Kelas:</label>
+            <select name="kelas" onchange="this.form.submit()" class="px-3 py-2 bg-emerald-950/70 border border-emerald-700 rounded-lg text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-emerald-400">
                 {% for k in kelas_list %}
                 <option value="{{ k.id }}" {% if selected_kelas and selected_kelas.id == k.id %}selected{% endif %}>
                     Kelas {{ k.nama }} (Fase {{ k.fase.kode }})
@@ -21,28 +21,11 @@
         </form>
         {% else %}
         <div class="flex items-center gap-2">
-            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Rombel Anda:</span>
-            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span class="text-xs font-bold text-emerald-200 uppercase tracking-wider">Rombel Anda:</span>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold bg-emerald-500/20 text-emerald-100 border border-emerald-400/30">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
                 Kelas {{ selected_kelas.nama }} (Fase {{ selected_kelas.fase.kode }})
             </span>
-        </div>
-        {% endif %}
-
-        {% if selected_kelas and user_role != 'GURU_MAPEL' and user_role != 'PEMBINA_EKSKUL' %}
-        <div class="flex flex-wrap gap-2 text-xs">
-            <a href="{% url 'kokurikuler_matrix_kelas' kelas_id=selected_kelas.id %}" class="px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg font-bold border border-blue-200 transition-colors">
-                Matriks Kokurikuler
-            </a>
-            <a href="{% url 'ekskul_matrix_kelas' kelas_id=selected_kelas.id %}" class="px-3 py-1.5 bg-amber-50 text-amber-700 hover:bg-amber-100 rounded-lg font-bold border border-amber-200 transition-colors">
-                Matriks Ekskul
-            </a>
-            <a href="{% url 'rekap_absen_input' kelas_id=selected_kelas.id %}" class="px-3 py-1.5 bg-purple-50 text-purple-700 hover:bg-purple-100 rounded-lg font-bold border border-purple-200 transition-colors">
-                Input Presensi
-            </a>
-            <a href="{% url 'catatan_wali_input' kelas_id=selected_kelas.id %}" class="px-3 py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg font-bold border border-emerald-200 transition-colors">
-                Catatan Wali Kelas
-            </a>
         </div>
         {% endif %}
     </div>

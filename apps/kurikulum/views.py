@@ -2,7 +2,8 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from apps.core.decorators import role_required
-from apps.master_akademik.models import Fase, Semester, TahunAjaran
+from apps.core.models import Pendidik
+from apps.master_akademik.models import Fase, Semester, TahunAjaran, Kelas
 from .models import MataPelajaran, KKTPRentang, TujuanPembelajaran, PembelajaranKelas, TPKokurikuler
 
 @login_required(login_url='login')
@@ -318,4 +319,60 @@ def kokurikuler_tp_view(request):
         'tingkat_list': list(range(1, 7)),
     }
     return render(request, 'kurikulum/kokurikuler_tp_list.html', context)
+
+
+@login_required(login_url='login')
+@role_required(['SUPERADMIN', 'KURIKULUM'])
+def plotting_guru_view(request):
+    """Halaman Plotting Guru Pengampu per Kelas dan Mata Pelajaran."""
+    ta_aktif = TahunAjaran.objects.filter(is_active=True).first()
+    sem_aktif = Semester.objects.filter(is_active=True).first()
+    kelas_list = Kelas.objects.filter(tahun_ajaran=ta_aktif).order_by('tingkat', 'nama') if ta_aktif else Kelas.objects.all().order_by('tingkat', 'nama')
+
+    selected_kelas_id = request.GET.get('kelas') or request.POST.get('kelas_id')
+    selected_kelas = kelas_list.filter(pk=selected_kelas_id).first() if selected_kelas_id else kelas_list.first()
+
+    mupel_list = MataPelajaran.objects.filter(is_active=True).order_by('urutan', 'nama')
+    guru_list = Pendidik.objects.filter(is_active=True).order_by('nama_lengkap')
+
+    if request.method == 'POST' and selected_kelas and sem_aktif:
+        for mupel in mupel_list:
+            guru_id = request.POST.get(f'guru_{mupel.id}', '').strip()
+            if guru_id:
+                PembelajaranKelas.objects.update_or_create(
+                    kelas=selected_kelas,
+                    mata_pelajaran=mupel,
+                    semester=sem_aktif,
+                    defaults={'guru_pengampu_id': int(guru_id)},
+                )
+            else:
+                PembelajaranKelas.objects.filter(
+                    kelas=selected_kelas,
+                    mata_pelajaran=mupel,
+                    semester=sem_aktif,
+                ).delete()
+        messages.success(request, f"Plotting guru pengampu Kelas {selected_kelas.nama} berhasil disimpan.")
+        return redirect(f"{request.path}?kelas={selected_kelas.id}")
+
+    existing_map = {}
+    if selected_kelas and sem_aktif:
+        for pk_obj in PembelajaranKelas.objects.filter(kelas=selected_kelas, semester=sem_aktif):
+            existing_map[pk_obj.mata_pelajaran_id] = pk_obj.guru_pengampu_id
+
+    rows = [
+        {
+            'mupel': mupel,
+            'selected_guru_id': existing_map.get(mupel.id),
+        }
+        for mupel in mupel_list
+    ]
+
+    return render(request, 'kurikulum/plotting_guru.html', {
+        'kelas_list': kelas_list,
+        'selected_kelas': selected_kelas,
+        'sem_aktif': sem_aktif,
+        'ta_aktif': ta_aktif,
+        'guru_list': guru_list,
+        'rows': rows,
+    })
 

@@ -129,3 +129,18 @@ class MasterAkademikTests(TestCase):
         }, follow=True)
         self.assertEqual(response.status_code, 200)
         self.assertTrue(AnggotaKelas.objects.filter(kelas=self.kelas_1, murid=murid_3, nomor_absen=3).exists())
+
+    def test_kelas_ordering_mulai_dari_1a(self):
+        """Memastikan urutan kelas dimulai dari 1A, 1B, 2A, dst."""
+        k_1b = Kelas.objects.create(tahun_ajaran=self.ta, fase=self.fase_a, tingkat=1, nama="1B")
+        k_1a = Kelas.objects.create(tahun_ajaran=self.ta, fase=self.fase_a, tingkat=1, nama="1A")
+        k_2a = Kelas.objects.create(tahun_ajaran=self.ta, fase=self.fase_a, tingkat=2, nama="2A")
+        
+        kelas_list = list(Kelas.objects.filter(nama__in=["1A", "1B", "2A"]))
+        self.assertEqual([k.nama for k in kelas_list], ["1A", "1B", "2A"])
+
+    def test_kelas_roman_numeral_normalization(self):
+        """Memastikan input nama romawi seperti 'IA' otomatis distandarisasi menjadi '1A'."""
+        k = Kelas.objects.create(tahun_ajaran=self.ta, fase=self.fase_a, tingkat=1, nama="IA")
+        self.assertEqual(k.nama, "1A")
+

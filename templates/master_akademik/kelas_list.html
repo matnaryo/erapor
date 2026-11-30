@@ -7,27 +7,27 @@
 {% block content %}
 <div class="space-y-6">
     <!-- Top Action & Info Bar -->
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="bg-gradient-to-r from-emerald-800 to-emerald-950 rounded-xl shadow-md p-6 text-white flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-            <h2 class="text-xl font-bold text-slate-800">
+            <h2 class="text-xl font-bold tracking-tight text-white">
                 {% if user_role == 'WALI_KELAS' %}
                 Rombel Kelas Binaan Saya
                 {% else %}
                 Daftar Rombongan Belajar
                 {% endif %}
             </h2>
-            <p class="text-xs text-slate-500 mt-1">
+            <p class="text-xs text-emerald-100/80 mt-1">
                 Tahun Ajaran Aktif: 
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
                     {{ ta_aktif.nama|default:"-" }}
                 </span>
                 {% if user_role == 'WALI_KELAS' %}
-                &bull; <span class="text-emerald-700 font-semibold">Tanggung Jawab Wali Kelas</span>
+                &bull; <span class="text-emerald-200 font-semibold">Tanggung Jawab Wali Kelas</span>
                 {% endif %}
             </p>
         </div>
         <div class="flex items-center gap-3">
-            <span class="text-xs text-slate-500">Total: <strong>{{ kelas_list|length }}</strong> Rombel</span>
+            <span class="text-xs text-emerald-100/80">Total: <strong class="text-white">{{ kelas_list|length }}</strong> Rombel</span>
         </div>
     </div>
 

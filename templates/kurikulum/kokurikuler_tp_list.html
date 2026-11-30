@@ -7,38 +7,29 @@
 {% block content %}
 <div class="space-y-6">
     <!-- Header Card & Filter Bar -->
-    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+    <div class="bg-gradient-to-r from-emerald-800 to-emerald-950 rounded-xl shadow-md p-6 text-white flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
-            <div class="flex items-center gap-2 mb-1">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800">
-                    Dimensi P5 & Karakter Islami
-                </span>
-                <span class="text-xs text-slate-500">Fase {{ fase.kode|default:'A' }} &bull; Maksimal 7 TP per Semester</span>
-            </div>
-            <h2 class="text-xl font-bold text-slate-800">Rumusan Tujuan Pembelajaran Kokurikuler</h2>
-            <p class="text-xs text-slate-500 mt-0.5">
-                Rumusan TP ini menjadi rujukan otomatis pada 7 kolom Matriks Kokurikuler dan narasi capaian rapor Halaman 3.
-            </p>
+            <h2 class="text-xl font-bold tracking-tight text-white">Rumusan Tujuan Pembelajaran Kokurikuler</h2>
         </div>
 
         <form method="get" class="flex flex-wrap items-center gap-3">
             {% if user_role != 'WALI_KELAS' %}
             <div>
-                <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Tingkat Kelas</label>
-                <select name="tingkat" onchange="this.form.submit()" class="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <label class="block text-[10px] font-bold text-emerald-200 uppercase tracking-wider mb-1">Tingkat Kelas</label>
+                <select name="tingkat" onchange="this.form.submit()" class="px-3 py-1.5 bg-emerald-950/70 border border-emerald-700 rounded-lg text-xs font-bold text-white focus:outline-none focus:ring-2 focus:ring-emerald-400">
                     {% for t in tingkat_list %}
                     <option value="{{ t }}" {% if selected_tingkat == t %}selected{% endif %}>Kelas {{ t }}</option>
                     {% endfor %}
                 </select>
             </div>
             {% else %}
-            <div class="px-3 py-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg text-xs font-bold">
+            <div class="px-3 py-1.5 bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 rounded-lg text-xs font-bold">
                 Tingkat: Kelas {{ selected_tingkat }}
             </div>
             {% endif %}
             <div>
-                <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Semester</label>
-                <select name="sem" onchange="this.form.submit()" class="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <label class="block text-[10px] font-bold text-emerald-200 uppercase tracking-wider mb-1">Semester</label>
+                <select name="sem" onchange="this.form.submit()" class="px-3 py-1.5 bg-emerald-950/70 border border-emerald-700 rounded-lg text-xs font-bold text-white focus:outline-none focus:ring-2 focus:ring-emerald-400">
                     <option value="1" {% if selected_sem == 1 %}selected{% endif %}>Semester 1 (Ganjil)</option>
                     <option value="2" {% if selected_sem == 2 %}selected{% endif %}>Semester 2 (Genap)</option>
                 </select>

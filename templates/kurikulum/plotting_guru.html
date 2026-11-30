@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block title %}Plotting Guru Pengampu - e-Rapor eLHaEs{% endblock %}
+{% block page_title %}Plotting Guru Pengampu{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="bg-gradient-to-r from-emerald-800 to-emerald-950 rounded-xl shadow-md p-6 text-white flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div>
+      <h2 class="text-xl font-bold tracking-tight text-white">Plotting Guru Pengampu</h2>
+      <p class="text-xs text-emerald-100/80 mt-0.5">
+        T.A. {{ ta_aktif.nama|default:"-" }} &bull; Semester {{ sem_aktif.semester|default:"-" }}
+      </p>
+    </div>
+
+    {% if kelas_list %}
+    <form method="get" class="flex items-center gap-2 bg-emerald-950/60 px-3 py-1.5 rounded-lg border border-emerald-700">
+      <label for="selectKelas" class="text-xs font-bold text-emerald-200 whitespace-nowrap">Pilih Rombel:</label>
+      <select id="selectKelas" name="kelas" onchange="this.form.submit()" class="bg-emerald-900 text-white text-xs font-bold rounded px-2.5 py-1 border border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+        {% for k in kelas_list %}
+        <option value="{{ k.id }}" {% if selected_kelas and selected_kelas.id == k.id %}selected{% endif %}>
+          Kelas {{ k.nama }} (Fase {{ k.fase.kode|default:"-" }})
+        </option>
+        {% endfor %}
+      </select>
+    </form>
+    {% endif %}
+  </div>
+
+  {% if selected_kelas and sem_aktif %}
+  <form method="post" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+    {% csrf_token %}
+    <input type="hidden" name="kelas_id" value="{{ selected_kelas.id }}">
+
+    <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+      <div>
+        <h3 class="font-bold text-slate-800 text-sm">Penugasan Mata Pelajaran &mdash; Kelas {{ selected_kelas.nama }}</h3>
+        <p class="text-[11px] text-slate-500">Wali Kelas: {{ selected_kelas.wali_kelas.nama_lengkap|default:"Belum ditentukan" }}</p>
+      </div>
+      <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-xs transition">
+        Simpan Plotting Kelas {{ selected_kelas.nama }}
+      </button>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-xs text-left">
+        <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+          <tr>
+            <th class="p-3.5 w-12 text-center">No</th>
+            <th class="p-3.5">Mata Pelajaran</th>
+            <th class="p-3.5 w-52 whitespace-nowrap">Kategori</th>
+            <th class="p-3.5 w-80">Guru Pengampu</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for row in rows %}
+          <tr class="hover:bg-slate-50/70 transition">
+            <td class="p-3.5 text-center font-bold text-slate-500">{{ forloop.counter }}</td>
+            <td class="p-3.5 font-semibold text-slate-800">{{ row.mupel.nama }}</td>
+            <td class="p-3.5 whitespace-nowrap">
+              <span class="inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-600">{{ row.mupel.get_kategori_display }}</span>
+            </td>
+            <td class="p-3.5">
+              <select name="guru_{{ row.mupel.id }}" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="">-- Belum Ditentukan --</option>
+                {% for g in guru_list %}
+                <option value="{{ g.id }}" {% if row.selected_guru_id == g.id %}selected{% endif %}>
+                  {{ g.nama_lengkap }} ({{ g.get_role_display }})
+                </option>
+                {% endfor %}
+              </select>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </form>
+  {% else %}
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-8 text-center text-xs text-slate-400">
+    Pastikan Tahun Ajaran, Semester aktif, dan data Kelas sudah tersedia.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

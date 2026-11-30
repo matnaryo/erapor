@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block title %}Tahun Ajaran & Semester - e-Rapor eLHaEs{% endblock %}
+{% block page_title %}Tahun Ajaran &amp; Semester{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Tambah Tahun Ajaran Baru -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+    <h2 class="text-base font-bold text-slate-800 mb-3">Tambah Tahun Ajaran Baru</h2>
+    <form method="post" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create_ta">
+      <div>
+        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tahun Ajaran</label>
+        <input type="text" name="nama" required placeholder="2026/2027" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tanggal Mulai</label>
+        <input type="date" name="tanggal_mulai" required class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tanggal Selesai</label>
+        <input type="date" name="tanggal_selesai" required class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Kota Titimangsa</label>
+        <input type="text" name="titimangsa_tempat" value="Sleman" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+      </div>
+      <div>
+        <button type="submit" class="w-full px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-xs transition">
+          + Tambah Tahun Ajaran
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Daftar Tahun Ajaran & Semester -->
+  <div class="space-y-4">
+    {% for ta in ta_list %}
+    <div class="bg-white rounded-xl shadow-sm border {% if ta.is_active %}border-emerald-300{% else %}border-slate-200{% endif %} overflow-hidden">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <h3 class="text-base font-bold text-slate-800">T.A. {{ ta.nama }}</h3>
+          {% if ta.is_active %}
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Aktif</span>
+          {% endif %}
+          <span class="text-xs text-slate-500">{{ ta.tanggal_mulai|date:"d M Y" }} &ndash; {{ ta.tanggal_selesai|date:"d M Y" }}</span>
+        </div>
+        {% if not ta.is_active %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="activate_ta">
+          <input type="hidden" name="ta_id" value="{{ ta.id }}">
+          <button type="submit" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition">
+            Aktifkan T.A. Ini
+          </button>
+        </form>
+        {% endif %}
+      </div>
+
+      <div class="divide-y divide-slate-100">
+        {% for sem in ta.semester_list.all %}
+        <div class="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="font-bold text-xs text-slate-800">{{ sem.get_semester_display }}</span>
+            {% if sem.is_active %}
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Semester Aktif</span>
+            {% else %}
+            <form method="post" class="inline">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="activate_sem">
+              <input type="hidden" name="sem_id" value="{{ sem.id }}">
+              <button type="submit" class="px-2.5 py-1 bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 rounded-md text-[11px] font-semibold border border-slate-200 transition">
+                Jadikan Aktif
+              </button>
+            </form>
+            {% endif %}
+          </div>
+
+          <form method="post" class="flex flex-wrap items-center gap-2">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update_sem">
+            <input type="hidden" name="sem_id" value="{{ sem.id }}">
+            <label class="text-[11px] text-slate-500">Titimangsa:</label>
+            <input type="text" name="titimangsa_tempat" value="{{ sem.titimangsa_tempat }}" class="px-2.5 py-1 text-xs rounded-lg border border-slate-300 w-32">
+            <input type="date" name="titimangsa_tanggal" value="{{ sem.titimangsa_tanggal|date:'Y-m-d' }}" class="px-2.5 py-1 text-xs rounded-lg border border-slate-300">
+            <button type="submit" class="px-3 py-1 bg-slate-700 hover:bg-slate-800 text-white rounded-lg text-[11px] font-semibold transition">
+              Simpan Titimangsa
+            </button>
+          </form>
+        </div>
+        {% empty %}
+        <div class="p-4 text-xs text-slate-400">Belum ada data semester pada Tahun Ajaran ini.</div>
+        {% endfor %}
+      </div>
+    </div>
+    {% empty %}
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-8 text-center text-xs text-slate-400">
+      Belum ada data Tahun Ajaran.
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

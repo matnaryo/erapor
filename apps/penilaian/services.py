@@ -63,11 +63,10 @@ DEFAULT_TP_TEMPLATES = {
 def get_tp_descriptions(pembelajaran):
     """
     Mengambil deskripsi Tujuan Pembelajaran (TP 1 s/d TP 15) untuk satu pembelajaran.
-    Prioritas:
+    Sinkron penuh dengan data Tujuan Pembelajaran:
     1. tp_deskripsi_json yang disunting guru pada PembelajaranKelas.
-    2. Master data TujuanPembelajaran di database (berdasarkan tingkat kelas spesifik).
-    3. Template bawaan kurikulum standar per mata pelajaran (jika belum ada master TP).
-    Hanya mengembalikan TP yang benar-benar telah dirumuskan / aktif.
+    2. Master data TujuanPembelajaran di database (berdasarkan tingkat kelas & semester).
+    Hanya mengembalikan TP yang benar-benar telah dirumuskan / aktif (tanpa template bawaan).
     """
     mupel = pembelajaran.mata_pelajaran
     custom_json = pembelajaran.tp_deskripsi_json or {}
@@ -92,8 +91,6 @@ def get_tp_descriptions(pembelajaran):
         if tp.deskripsi and tp.deskripsi.strip():
             master_tp[tp.urutan] = tp.deskripsi.strip()
 
-    template_mupel = DEFAULT_TP_TEMPLATES.get(mupel.kode, {})
-
     tp_dict = {}
     for i in range(1, 16):
         str_key = str(i)
@@ -101,9 +98,7 @@ def get_tp_descriptions(pembelajaran):
             tp_dict[i] = custom_json[str_key].strip()
         elif i in master_tp and master_tp[i].strip():
             tp_dict[i] = master_tp[i].strip()
-        elif i in template_mupel and template_mupel[i].strip():
-            tp_dict[i] = template_mupel[i].strip()
-        # Catatan: Kolom yang belum memiliki rumusan TP dibiarkan kosong (tidak ada key i)
+        # Kolom yang belum memiliki rumusan TP dibiarkan kosong (tidak ada key i)
         # agar pada matriks penilaian otomatis terkunci (disabled) dan tidak bisa diedit.
 
     return tp_dict

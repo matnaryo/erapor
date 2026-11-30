@@ -63,7 +63,7 @@ class PrintingTests(TestCase):
         response = self.client.get(reverse('class_print_list', kwargs={'kelas_id': self.kelas_1.id}))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Muhammad Arhan Al-Fatih")
-        self.assertContains(response, "Cetak Rapor (6 Hal)")
+        self.assertContains(response, "Cetak Rapor")
 
     def test_class_print_default_redirects_to_first_class(self):
         response = self.client.get(reverse('class_print_default'))

@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Q, Max
 from apps.core.decorators import role_required
-from .models import Murid, Kelas, AnggotaKelas, TahunAjaran
+from .models import Murid, Kelas, AnggotaKelas, TahunAjaran, Semester
 from .forms import MuridForm
 
 @login_required(login_url='login')
@@ -42,11 +42,23 @@ def murid_list_view(request):
     else:
         if kelas_id:
             murid_qs = murid_qs.filter(riwayat_kelas__kelas_id=kelas_id)
-        kelas_list = Kelas.objects.filter(tahun_ajaran=ta_aktif) if ta_aktif else Kelas.objects.all()
+        kelas_list = Kelas.objects.filter(tahun_ajaran=ta_aktif).order_by('tingkat', 'nama') if ta_aktif else Kelas.objects.all().order_by('tingkat', 'nama')
 
     paginator = Paginator(murid_qs, 20)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
+
+    # Lampirkan kelas aktif (atau riwayat kelas terbaru) untuk setiap murid di halaman ini
+    anggota_qs = AnggotaKelas.objects.filter(
+        murid__in=page_obj.object_list
+    ).select_related('kelas', 'kelas__tahun_ajaran')
+    if ta_aktif:
+        anggota_qs = anggota_qs.filter(kelas__tahun_ajaran=ta_aktif)
+    kelas_map = {}
+    for ag in anggota_qs:
+        kelas_map.setdefault(ag.murid_id, ag.kelas)
+    for m in page_obj.object_list:
+        m.kelas_saat_ini = kelas_map.get(m.id)
 
     context = {
         'page_obj': page_obj,
@@ -68,9 +80,9 @@ def murid_detail_view(request, pk):
     pendidik = getattr(request.user, 'profil_pendidik', None)
 
     if (not request.user.is_superuser) and pendidik and pendidik.role == 'WALI_KELAS':
-        kelas_list_aktif = pendidik.kelas_asuhan.filter(tahun_ajaran=ta_aktif) if ta_aktif else pendidik.kelas_asuhan.all()
+        kelas_list_aktif = pendidik.kelas_asuhan.filter(tahun_ajaran=ta_aktif).order_by('tingkat', 'nama') if ta_aktif else pendidik.kelas_asuhan.all().order_by('tingkat', 'nama')
     else:
-        kelas_list_aktif = Kelas.objects.filter(tahun_ajaran=ta_aktif).select_related('wali_kelas') if ta_aktif else Kelas.objects.all()
+        kelas_list_aktif = Kelas.objects.filter(tahun_ajaran=ta_aktif).select_related('wali_kelas').order_by('tingkat', 'nama') if ta_aktif else Kelas.objects.all().order_by('tingkat', 'nama')
     context = {
         'murid': murid,
         'riwayat_kelas': riwayat_kelas,
@@ -290,3 +302,78 @@ def kelas_hapus_anggota_view(request, kelas_id, anggota_id):
         messages.info(request, f"Murid '{nama_murid}' telah dikeluarkan dari Kelas {kelas.nama}.")
     
     return redirect('kelas_anggota', pk=kelas.pk)
+
+
+@login_required(login_url='login')
+@role_required(['SUPERADMIN'])
+def tahun_ajaran_list_view(request):
+    """Halaman manajemen Tahun Ajaran & Semester aktif."""
+    if request.method == 'POST':
+        action = request.POST.get('action')
+
+        if action == 'activate_ta':
+            ta_id = request.POST.get('ta_id')
+            ta = get_object_or_404(TahunAjaran, pk=ta_id)
+            TahunAjaran.objects.update(is_active=False)
+            ta.is_active = True
+            ta.save(update_fields=['is_active'])
+            messages.success(request, f"Tahun Ajaran '{ta.nama}' berhasil diaktifkan.")
+
+        elif action == 'activate_sem':
+            sem_id = request.POST.get('sem_id')
+            sem = get_object_or_404(Semester, pk=sem_id)
+            TahunAjaran.objects.update(is_active=False)
+            sem.tahun_ajaran.is_active = True
+            sem.tahun_ajaran.save(update_fields=['is_active'])
+            Semester.objects.update(is_active=False)
+            sem.is_active = True
+            sem.save(update_fields=['is_active'])
+            messages.success(request, f"Semester {sem.semester} ({sem.tahun_ajaran.nama}) berhasil diaktifkan.")
+
+        elif action == 'create_ta':
+            nama = request.POST.get('nama', '').strip()
+            tanggal_mulai = request.POST.get('tanggal_mulai')
+            tanggal_selesai = request.POST.get('tanggal_selesai')
+            tempat = request.POST.get('titimangsa_tempat', 'Sleman').strip() or 'Sleman'
+            if nama and tanggal_mulai and tanggal_selesai:
+                ta, created = TahunAjaran.objects.get_or_create(
+                    nama=nama,
+                    defaults={
+                        'tanggal_mulai': tanggal_mulai,
+                        'tanggal_selesai': tanggal_selesai,
+                        'is_active': False,
+                    }
+                )
+                if created:
+                    Semester.objects.get_or_create(
+                        tahun_ajaran=ta, semester=1,
+                        defaults={'titimangsa_tanggal': tanggal_selesai, 'titimangsa_tempat': tempat}
+                    )
+                    Semester.objects.get_or_create(
+                        tahun_ajaran=ta, semester=2,
+                        defaults={'titimangsa_tanggal': tanggal_selesai, 'titimangsa_tempat': tempat}
+                    )
+                    messages.success(request, f"Tahun Ajaran '{ta.nama}' beserta Semester 1 & 2 berhasil ditambahkan.")
+                else:
+                    messages.warning(request, f"Tahun Ajaran '{nama}' sudah ada.")
+            else:
+                messages.error(request, "Lengkapi nama dan rentang tanggal Tahun Ajaran.")
+
+        elif action == 'update_sem':
+            sem_id = request.POST.get('sem_id')
+            sem = get_object_or_404(Semester, pk=sem_id)
+            t_tgl = request.POST.get('titimangsa_tanggal')
+            t_tmp = request.POST.get('titimangsa_tempat', '').strip()
+            if t_tgl:
+                sem.titimangsa_tanggal = t_tgl
+            if t_tmp:
+                sem.titimangsa_tempat = t_tmp
+            sem.save()
+            messages.success(request, f"Titimangsa Semester {sem.semester} ({sem.tahun_ajaran.nama}) diperbarui.")
+
+        return redirect('tahun_ajaran_list')
+
+    ta_list = TahunAjaran.objects.prefetch_related('semester_list').order_by('-nama')
+    return render(request, 'master_akademik/tahun_ajaran_list.html', {
+        'ta_list': ta_list,
+    })

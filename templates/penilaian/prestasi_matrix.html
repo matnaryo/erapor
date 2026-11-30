@@ -7,26 +7,17 @@
 {% block content %}
 <div class="space-y-6">
   <!-- Top Bar: Filter Kelas & Info -->
-  <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+  <div class="bg-gradient-to-r from-emerald-800 to-emerald-950 rounded-xl shadow-md p-6 text-white flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
     <div>
-      <div class="flex items-center gap-2 mb-1">
-        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-200">
-          Halaman 5 Rapor Resmi
-        </span>
-        <span class="text-xs text-slate-500">Maksimal 6 Prestasi / Penghargaan per Murid</span>
-      </div>
-      <h2 class="text-xl font-black tracking-tight text-slate-900">
+      <h2 class="text-xl font-bold tracking-tight text-white">
         Matriks Prestasi Murid &bull; Kelas {{ selected_kelas.nama|default:'-' }}
       </h2>
-      <p class="text-xs text-slate-500 mt-0.5">
-        Isikan jenis prestasi (akademik/non-akademik) dan keterangan singkat. Dokumen rapor hanya akan memunculkan prestasi yang diisi.
-      </p>
     </div>
 
-    {% if user_role != 'WALI_KELAS' %}
-    <form method="get" class="flex flex-wrap items-center gap-3">
-      <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">Pilih Rombel:</label>
-      <select name="kelas" onchange="this.form.submit()" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+    {% if user_role != 'WALI_KELAS' or kelas_list|length > 1 %}
+    <form method="get" action="{% url 'prestasi_matrix' %}" class="flex flex-wrap items-center gap-3">
+      <label class="text-xs font-bold text-emerald-200 uppercase tracking-wider">Pilih Rombel:</label>
+      <select name="kelas" onchange="this.form.submit()" class="px-3 py-2 bg-emerald-950/70 border border-emerald-700 rounded-xl text-xs font-bold text-white focus:outline-none focus:ring-2 focus:ring-emerald-400">
         {% for k in kelas_list %}
         <option value="{{ k.id }}" {% if selected_kelas and selected_kelas.id == k.id %}selected{% endif %}>
           Kelas {{ k.nama }} (Fase {{ k.fase.kode }})
@@ -34,10 +25,10 @@
         {% endfor %}
       </select>
     </form>
-    {% else %}
+    {% elif selected_kelas %}
     <div class="flex items-center gap-2">
-      <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Rombel Anda:</span>
-      <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200">
+      <span class="text-xs font-bold text-emerald-200 uppercase tracking-wider">Rombel Anda:</span>
+      <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-100 border border-emerald-400/30">
         Kelas {{ selected_kelas.nama }} (Fase {{ selected_kelas.fase.kode }})
       </span>
     </div>
@@ -58,9 +49,6 @@
           <span class="text-[11px] text-slate-500">&mdash; Wali kelas dapat langsung mengisi jenis prestasi dan keterangan di bawah.</span>
         </div>
         <div class="flex items-center gap-2">
-          <a href="{% url 'ekskul_matrix_kelas' selected_kelas.id %}" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition">
-            🏃 Matriks Ekstrakurikuler
-          </a>
           <button type="submit" class="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold shadow-sm transition-all flex items-center gap-1.5">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
             Simpan Catatan Prestasi
@@ -159,10 +147,7 @@
       </div>
 
       <!-- Footer Action Bar -->
-      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
-        <p class="text-xs text-slate-500">
-          * Sel yang dibiarkan kosong tidak akan tercetak di Halaman 5 dokumen rapor resmi.
-        </p>
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-end gap-3">
         <button type="submit" class="px-6 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold shadow-sm transition-all flex items-center gap-1.5">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
           Simpan Catatan Prestasi

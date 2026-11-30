@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+
+{% block title %}Input Saran BPI (AI Support) - e-Rapor eLHaEs{% endblock %}
+{% block page_title %}Input Saran BPI (AI Support){% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header Card -->
+    <div class="bg-gradient-to-r from-emerald-800 to-emerald-950 rounded-xl shadow-md p-6 text-white">
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div>
+                <h2 class="text-xl font-bold tracking-tight text-white">Input Saran BPI &bull; Kelas {{ selected_kelas.nama|default:'-' }}</h2>
+                <p class="text-xs text-emerald-100/80 mt-0.5">
+                    Saran berbasis AI membaca capaian Matriks BPI dengan nilai-nilai Islami; guru dapat menyunting dan menyetujui.
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                {% if user_role != 'WALI_KELAS' or kelas_list|length > 1 %}
+                <form method="get" action="{% url 'bpi_saran_default' %}" class="flex items-center gap-2 bg-emerald-950/60 px-3 py-1.5 rounded-lg border border-emerald-700">
+                    <label for="selectRombelSaran" class="text-xs font-bold text-emerald-200 whitespace-nowrap">Rombel:</label>
+                    <select id="selectRombelSaran" name="kelas" onchange="this.form.submit()" class="bg-emerald-900 text-white text-xs font-bold rounded px-2.5 py-1 border border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-400 cursor-pointer">
+                        {% for k in kelas_list %}
+                        <option value="{{ k.id }}" {% if selected_kelas and selected_kelas.id == k.id %}selected{% endif %}>
+                            Kelas {{ k.nama }} (Fase {{ k.fase.kode|default:'-' }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {% if selected_kelas %}
+    <form method="post" action="{% url 'bpi_saran_input' kelas_id=selected_kelas.id %}" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        {% csrf_token %}
+
+        <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h3 class="font-bold text-slate-800 text-base">Daftar Saran BPI Murid ({{ row_data|length }} Murid)</h3>
+                <p class="text-[11px] text-slate-500">Klik Generate AI untuk membuat draf saran, sunting bila perlu, lalu centang <strong>Setujui</strong> dan simpan.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="submit" name="action" value="generate_all" class="px-4 py-2 bg-purple-700 hover:bg-purple-800 text-white rounded-lg text-xs font-bold shadow-sm transition-colors flex items-center gap-1.5">
+                    <span>🤖</span> Generate Saran AI (Semua)
+                </button>
+                <button type="submit" name="action" value="save_all" class="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-sm transition-colors flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                    Simpan &amp; Setujui
+                </button>
+            </div>
+        </div>
+
+        <div class="p-6 space-y-5">
+            {% for r in row_data %}
+            <div class="p-5 rounded-xl border {% if r.is_approved %}border-emerald-200 bg-emerald-50/30{% else %}border-slate-200 bg-slate-50/50{% endif %} transition-colors">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200/60 mb-3">
+                    <div class="flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-sm flex items-center justify-center shrink-0">
+                            {{ r.anggota.nomor_absen|default:forloop.counter }}
+                        </span>
+                        <div>
+                            <h4 class="font-bold text-slate-900 text-sm">{{ r.anggota.murid.nama_lengkap }}</h4>
+                            <p class="text-[11px] text-slate-500">
+                                Capaian Matriks BPI: <strong>{{ r.rata_rata|default:"-" }}</strong>
+                                {% if r.predikat %}(Predikat <strong>{{ r.predikat }}</strong>){% endif %}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        {% if r.is_approved %}
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">✓ Disetujui</span>
+                        {% elif r.is_ai %}
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200">🤖 Draft AI</span>
+                        {% endif %}
+
+                        <button type="submit" name="action" value="generate_one_{{ r.anggota.id }}" class="px-3 py-1 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 rounded-lg text-[11px] font-bold transition">
+                            🤖 Generate AI
+                        </button>
+
+                        <label class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white border border-slate-300 text-[11px] font-bold text-slate-700 cursor-pointer">
+                            <input type="checkbox" name="approve_{{ r.anggota.id }}" {% if r.is_approved %}checked{% endif %} class="w-3.5 h-3.5 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500">
+                            <span>Setujui</span>
+                        </label>
+                    </div>
+                </div>
+
+                <textarea name="saran_{{ r.anggota.id }}" rows="3" placeholder="Klik Generate AI atau tuliskan saran BPI yang relevan dan bernilai Islami..."
+                    class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-xs leading-relaxed text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">{{ r.saran }}</textarea>
+            </div>
+            {% empty %}
+            <div class="py-8 text-center text-xs text-slate-400">Belum ada murid di kelas ini.</div>
+            {% endfor %}
+        </div>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}

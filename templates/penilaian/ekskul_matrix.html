@@ -7,26 +7,17 @@
 {% block content %}
 <div class="space-y-6">
   <!-- Top Bar: Filter Kelas & Info -->
-  <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+  <div class="bg-gradient-to-r from-emerald-800 to-emerald-950 rounded-xl shadow-md p-6 text-white flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
     <div>
-      <div class="flex items-center gap-2 mb-1">
-        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-200">
-          Halaman 4 Rapor Resmi
-        </span>
-        <span class="text-xs text-slate-500">Maksimal 6 Kegiatan Ekstrakurikuler per Murid</span>
-      </div>
-      <h2 class="text-xl font-black tracking-tight text-slate-900">
+      <h2 class="text-xl font-bold tracking-tight text-white">
         Matriks Ekstrakurikuler &bull; Kelas {{ selected_kelas.nama|default:'-' }}
       </h2>
-      <p class="text-xs text-slate-500 mt-0.5">
-        Isikan nama kegiatan, predikat, dan keterangan capaian. Tampilan di rapor hanya akan memunculkan ekstrakurikuler yang terisi.
-      </p>
     </div>
 
     {% if user_role != 'WALI_KELAS' %}
-    <form method="get" class="flex flex-wrap items-center gap-3">
-      <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">Pilih Rombel:</label>
-      <select name="kelas" onchange="this.form.submit()" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+    <form method="get" action="{% url 'ekskul_matrix' %}" class="flex flex-wrap items-center gap-3">
+      <label class="text-xs font-bold text-emerald-200 uppercase tracking-wider">Pilih Rombel:</label>
+      <select name="kelas" onchange="this.form.submit()" class="px-3 py-2 bg-emerald-950/70 border border-emerald-700 rounded-xl text-xs font-bold text-white focus:outline-none focus:ring-2 focus:ring-emerald-400">
         {% for k in kelas_list %}
         <option value="{{ k.id }}" {% if selected_kelas and selected_kelas.id == k.id %}selected{% endif %}>
           Kelas {{ k.nama }} (Fase {{ k.fase.kode }})
@@ -36,8 +27,8 @@
     </form>
     {% else %}
     <div class="flex items-center gap-2">
-      <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Rombel Anda:</span>
-      <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200">
+      <span class="text-xs font-bold text-emerald-200 uppercase tracking-wider">Rombel Anda:</span>
+      <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-100 border border-emerald-400/30">
         Kelas {{ selected_kelas.nama }} (Fase {{ selected_kelas.fase.kode }})
       </span>
     </div>

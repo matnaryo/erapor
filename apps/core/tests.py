@@ -167,15 +167,15 @@ class AuthAndDashboardTest(TestCase):
         html = dash_res.content.decode('utf-8')
         
         # Menu yang WAJIB disembunyikan untuk Guru Mapel
-        self.assertNotIn('Tugas Khusus Wali Kelas', html)
-        self.assertNotIn('Pusat Cetak Dokumen', html)
-        self.assertNotIn('Buku Induk Murid', html)
-        self.assertNotIn('Rombel / Kelas (1-6)', html)
+        self.assertNotIn('Input Prestasi', html)
+        self.assertNotIn('Leger Nilai', html)
+        self.assertNotIn('Data Murid', html)
+        self.assertNotIn('Data Kelas', html)
         
         # Menu yang WAJIB tampil untuk Guru Mapel
-        self.assertIn('Mata Pelajaran', html)
-        self.assertIn('Tujuan Pembelajaran (TP)', html)
-        self.assertIn('Matriks Nilai Rapor', html)
+        self.assertIn('11 Mata Pelajaran', html)
+        self.assertIn('Tujuan Pembelajaran', html)
+        self.assertIn('Matriks Intrakurikuler', html)
 
         # 2. Cek proteksi akses URL langsung
         murid = Murid.objects.create(
@@ -247,3 +247,172 @@ class AuthAndDashboardTest(TestCase):
         # 4. Guru mapel tidak boleh mengakses input nilai mupel yang tidak diampunya
         res_input_pkn = self.client.get(reverse('nilai_mupel_input', kwargs={'pembelajaran_id': pem_pkn.id}))
         self.assertEqual(res_input_pkn.status_code, 302)
+
+    def test_dashboard_stats_for_wali_kelas_and_guru_mapel(self):
+        # Buat murid untuk kelas binaan Wali Kelas (self.kelas)
+        m1 = Murid.objects.create(
+            nama_lengkap="Murid Satu", nis="101", nisn="201", jenis_kelamin="L",
+            tempat_lahir="Sleman", tanggal_lahir=datetime.date(2019, 1, 1), is_active=True
+        )
+        m2 = Murid.objects.create(
+            nama_lengkap="Murid Dua", nis="102", nisn="202", jenis_kelamin="P",
+            tempat_lahir="Sleman", tanggal_lahir=datetime.date(2019, 2, 2), is_active=True
+        )
+        AnggotaKelas.objects.create(kelas=self.kelas, murid=m1, nomor_absen=1)
+        AnggotaKelas.objects.create(kelas=self.kelas, murid=m2, nomor_absen=2)
+
+        # Buat kelas lain dan murid lain
+        kelas_lain = Kelas.objects.create(
+            tahun_ajaran=self.ta, fase=self.fase_a, tingkat=2, nama="2C", wali_kelas=None
+        )
+        m3 = Murid.objects.create(
+            nama_lengkap="Murid Tiga", nis="103", nisn="203", jenis_kelamin="P",
+            tempat_lahir="Sleman", tanggal_lahir=datetime.date(2018, 3, 3), is_active=True
+        )
+        AnggotaKelas.objects.create(kelas=kelas_lain, murid=m3, nomor_absen=1)
+
+        # 1. Login sebagai Wali Kelas (irsyad_wali mengampu self.kelas saja)
+        self.client.login(username='irsyad_wali', password='bismillah123')
+        res_wali = self.client.get(reverse('dashboard'))
+        self.assertEqual(res_wali.status_code, 200)
+        self.assertEqual(res_wali.context['total_kelas'], 1)
+        self.assertEqual(res_wali.context['total_murid'], 2)
+        self.assertEqual(res_wali.context['label_murid'], "Murid Diampu")
+        self.assertEqual(res_wali.context['label_kelas'], "Kelas Binaan")
+
+        # 2. Login sebagai Guru Mapel (hanya mengampu kelas_lain)
+        user_gm = User.objects.create_user(username='guru_ipa', password='password123')
+        pendidik_gm = Pendidik.objects.create(
+            user=user_gm, nama_lengkap='Guru IPA, S.Pd.', role='GURU_MAPEL'
+        )
+        mupel_ipa = MataPelajaran.objects.create(kode='IPA', nama='IPAS', urutan=5, kategori='UMUM')
+        PembelajaranKelas.objects.create(
+            kelas=kelas_lain, mata_pelajaran=mupel_ipa, guru_pengampu=pendidik_gm, semester=self.sem
+        )
+
+        self.client.login(username='guru_ipa', password='password123')
+        res_gm = self.client.get(reverse('dashboard'))
+        self.assertEqual(res_gm.status_code, 200)
+        self.assertEqual(res_gm.context['total_kelas'], 1)  # Hanya kelas_lain
+        self.assertEqual(res_gm.context['total_murid'], 1)  # Hanya m3
+        self.assertEqual(res_gm.context['label_murid'], "Murid Diampu")
+        self.assertEqual(res_gm.context['label_kelas'], "Kelas Diampu")
+
+        # 3. Guru Mapel ditugaskan mengajar juga di self.kelas
+        PembelajaranKelas.objects.create(
+            kelas=self.kelas, mata_pelajaran=mupel_ipa, guru_pengampu=pendidik_gm, semester=self.sem
+        )
+        res_gm2 = self.client.get(reverse('dashboard'))
+        self.assertEqual(res_gm2.context['total_kelas'], 2)  # self.kelas dan kelas_lain
+        self.assertEqual(res_gm2.context['total_murid'], 3)  # m1, m2, m3
+
+        # 4. Login sebagai Superadmin (melihat total seluruh sekolah)
+        admin_user = User.objects.create_superuser(username='admin_boss', password='password123')
+        Pendidik.objects.create(user=admin_user, nama_lengkap='Pak Admin', role='SUPERADMIN')
+        self.client.login(username='admin_boss', password='password123')
+        res_admin = self.client.get(reverse('dashboard'))
+        self.assertEqual(res_admin.context['total_kelas'], 2)
+        self.assertEqual(res_admin.context['total_murid'], 3)
+        self.assertEqual(res_admin.context['label_murid'], "Total Murid")
+        self.assertEqual(res_admin.context['label_kelas'], "Rombel / Kelas")
+
+
+class FrontendMasterDataTest(TestCase):
+    def setUp(self):
+        self.admin_user = User.objects.create_superuser(username='super_admin', password='password123')
+        self.admin_pendidik = Pendidik.objects.create(
+            user=self.admin_user, nama_lengkap='Super Admin', role='SUPERADMIN'
+        )
+        self.guru_user = User.objects.create_user(username='wali_biasa', password='password123')
+        self.guru_pendidik = Pendidik.objects.create(
+            user=self.guru_user, nama_lengkap='Wali Kelas', role='WALI_KELAS'
+        )
+        self.ta = TahunAjaran.objects.create(
+            nama='2026/2027',
+            tanggal_mulai=datetime.date(2026, 7, 13),
+            tanggal_selesai=datetime.date(2027, 6, 20),
+            is_active=True
+        )
+        self.sem = Semester.objects.create(
+            tahun_ajaran=self.ta, semester=1,
+            titimangsa_tanggal=datetime.date(2026, 12, 18), is_active=True
+        )
+        self.fase = Fase.objects.create(kode='A', nama='Fase A')
+        self.kelas = Kelas.objects.create(
+            tahun_ajaran=self.ta, fase=self.fase, tingkat=1, nama='1A', wali_kelas=self.guru_pendidik
+        )
+        self.mupel = MataPelajaran.objects.create(kode='PAI', nama='Pendidikan Agama Islam', urutan=1, kategori='UMUM')
+
+    def test_non_superadmin_blocked_from_admin_master_pages(self):
+        self.client.login(username='wali_biasa', password='password123')
+        for url_name in ['sekolah_profil', 'tahun_ajaran_list', 'user_list', 'guru_list', 'plotting_guru']:
+            res = self.client.get(reverse(url_name))
+            self.assertEqual(res.status_code, 302, f"{url_name} should redirect non-superadmin")
+
+    def test_superadmin_can_manage_all_five_frontend_pages(self):
+        self.client.login(username='super_admin', password='password123')
+
+        # 1. Profil Sekolah
+        res_profil = self.client.post(reverse('sekolah_profil'), {
+            'nama': 'SDIT LHS Test',
+            'npsn': '20401127',
+            'alamat': 'Sleman',
+            'desa_kelurahan': 'Sariharjo',
+            'kecamatan': 'Ngaglik',
+            'kabupaten_kota': 'Sleman',
+            'provinsi': 'D.I. Yogyakarta',
+            'kode_pos': '55581',
+            'titimangsa_default': 'Sleman',
+            'kepala_sekolah_nama': 'Ustadz Kepala',
+            'kepala_sekolah_nip': '12345',
+        })
+        self.assertEqual(res_profil.status_code, 302)
+        self.assertEqual(Sekolah.objects.first().nama, 'SDIT LHS Test')
+
+        # 2. Tahun Ajaran
+        res_ta = self.client.post(reverse('tahun_ajaran_list'), {
+            'action': 'create_ta',
+            'nama': '2027/2028',
+            'tanggal_mulai': '2027-07-12',
+            'tanggal_selesai': '2028-06-20',
+            'titimangsa_tempat': 'Sleman',
+        })
+        self.assertEqual(res_ta.status_code, 302)
+        self.assertTrue(TahunAjaran.objects.filter(nama='2027/2028').exists())
+
+        # 3. Manajemen Pengguna
+        res_user = self.client.post(reverse('user_create'), {
+            'username': 'operator_baru',
+            'first_name': 'Operator',
+            'last_name': 'Sekolah',
+            'email': 'op@example.com',
+            'password': 'password123',
+            'is_active': 'on',
+        })
+        self.assertEqual(res_user.status_code, 302)
+        self.assertTrue(User.objects.filter(username='operator_baru').exists())
+
+        # 4. Data Guru
+        res_guru = self.client.post(reverse('guru_create'), {
+            'nama_lengkap': 'Ustadz Baru, S.Pd.',
+            'username': 'ustadz_baru',
+            'password': 'password123',
+            'role': 'GURU_MAPEL',
+            'jenis_kelamin': 'L',
+            'nip': '999',
+            'niy': '888',
+            'no_hp': '08123456789',
+            'is_active': 'on',
+        })
+        self.assertEqual(res_guru.status_code, 302)
+        guru_baru = Pendidik.objects.get(user__username='ustadz_baru')
+
+        # 5. Plotting Guru
+        res_plot = self.client.post(f"{reverse('plotting_guru')}?kelas={self.kelas.id}", {
+            'kelas_id': self.kelas.id,
+            f'guru_{self.mupel.id}': guru_baru.id,
+        })
+        self.assertEqual(res_plot.status_code, 302)
+        self.assertTrue(PembelajaranKelas.objects.filter(
+            kelas=self.kelas, mata_pelajaran=self.mupel, guru_pengampu=guru_baru, semester=self.sem
+        ).exists())

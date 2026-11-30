@@ -69,7 +69,7 @@ class Kelas(models.Model):
     tahun_ajaran = models.ForeignKey(TahunAjaran, on_delete=models.CASCADE, related_name='kelas_list')
     fase = models.ForeignKey(Fase, on_delete=models.PROTECT, related_name='kelas_list')
     tingkat = models.IntegerField(verbose_name="Tingkat Kelas (1-6)")
-    nama = models.CharField(max_length=50, verbose_name="Nama Kelas (e.g. I, II, I A)")
+    nama = models.CharField(max_length=50, verbose_name="Nama Kelas (e.g. 1A, 1B, 2A)")
     wali_kelas = models.ForeignKey(
         Pendidik, 
         on_delete=models.SET_NULL, 
@@ -84,6 +84,27 @@ class Kelas(models.Model):
         verbose_name_plural = "Kelas / Rombel"
         unique_together = ['tahun_ajaran', 'nama']
         ordering = ['tingkat', 'nama']
+
+    def clean(self):
+        super().clean()
+        if self.nama:
+            # Standarisasi format: jika diawali angka romawi seperti 'IA' atau 'I A', konversi ke format angka arab (1A, 2A, dst)
+            nama_clean = self.nama.strip()
+            import re
+            roman_map = [
+                ('VIII', '8'), ('VII', '7'), ('VI', '6'), ('IV', '4'),
+                ('V', '5'), ('III', '3'), ('II', '2'), ('I', '1')
+            ]
+            for rom, num in roman_map:
+                m = re.match(rf'^{rom}\s*([A-Za-z]+)$', nama_clean, re.IGNORECASE)
+                if m:
+                    nama_clean = f"{num}{m.group(1).upper()}"
+                    break
+            self.nama = nama_clean
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"Kelas {self.nama} ({self.tahun_ajaran.nama})"

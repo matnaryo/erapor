@@ -16,6 +16,7 @@ urlpatterns = [
     path('ai-asisten/', include('apps.ai_assistant.urls')),
     path('cetak/', include('apps.printing.urls')),
     path('excel/', include('apps.export_import.urls')),
+    path('bpi/', include('apps.bpi.urls')),
 ]
 
 if settings.DEBUG:
