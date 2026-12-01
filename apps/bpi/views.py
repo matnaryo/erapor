@@ -158,10 +158,16 @@ def bpi_matrix_view(request, kelas_id=None):
         selected_kelas = kelas_list.first()
 
     skl_cols = []
-    row_data = []
+    matrix_sections = []
 
     if selected_kelas and sem_aktif:
         skl_cols = _get_active_skl_columns(selected_kelas.tingkat, sem_aktif.semester)
+        section_configs = [
+            {'kategori': 'Kognitif', 'code': 'KOG'},
+            {'kategori': 'Praktik', 'code': 'PRA'},
+        ]
+        for section in section_configs:
+            section['cols'] = [col for col in skl_cols if col['kategori'] == section['kategori']]
         anggota_list = AnggotaKelas.objects.filter(kelas=selected_kelas).select_related('murid').order_by('nomor_absen', 'murid__nama_lengkap')
         nilai_map = {
             n.anggota_kelas_id: n
@@ -207,39 +213,52 @@ def bpi_matrix_view(request, kelas_id=None):
             messages.success(request, f"Data Matriks BPI Kelas {selected_kelas.nama} berhasil disimpan.")
             return redirect('bpi_matrix_kelas', kelas_id=selected_kelas.id)
 
-        for anggota in anggota_list:
-            obj = nilai_map.get(anggota.id)
-            n_json = obj.nilai_json if obj and obj.nilai_json else {}
-            cells = []
-            for col in skl_cols:
-                entry = n_json.get(col['key'], {})
-                raw_nilai = entry.get('nilai') if entry.get('nilai') is not None else entry.get('avg')
-                if raw_nilai is not None and str(raw_nilai).strip() != '':
-                    try:
-                        val_f = float(str(raw_nilai).replace(',', '.'))
-                        nilai_str = f"{val_f:g}"
-                    except (ValueError, TypeError):
+        for section in section_configs:
+            section_rows = []
+            for anggota in anggota_list:
+                obj = nilai_map.get(anggota.id)
+                n_json = obj.nilai_json if obj and obj.nilai_json else {}
+                cells = []
+                scores = []
+                for col in section['cols']:
+                    entry = n_json.get(col['key'], {})
+                    raw_nilai = entry.get('nilai') if entry.get('nilai') is not None else entry.get('avg')
+                    if raw_nilai is not None and str(raw_nilai).strip() != '':
+                        try:
+                            val_f = float(str(raw_nilai).replace(',', '.'))
+                            nilai_str = f"{val_f:g}"
+                            scores.append(val_f)
+                        except (ValueError, TypeError):
+                            nilai_str = ''
+                    else:
                         nilai_str = ''
-                else:
-                    nilai_str = ''
-                cells.append({
-                    'key': col['key'],
-                    'nilai': nilai_str,
-                    'predikat': entry.get('predikat', ''),
+                    cells.append({
+                        'key': col['key'],
+                        'nilai': nilai_str,
+                        'predikat': entry.get('predikat', ''),
+                    })
+
+                average = round(sum(scores) / len(scores), 2) if scores else None
+                predicate = get_koku_predikat_and_ket(average)[0] if average is not None else ''
+                section_rows.append({
+                    'anggota': anggota,
+                    'cells': cells,
+                    'rata_rata': average,
+                    'predikat': predicate,
                 })
-            row_data.append({
-                'anggota': anggota,
-                'cells': cells,
-                'rata_rata': obj.rata_rata if obj else None,
-                'predikat': obj.predikat if obj else '',
-            })
+
+            if section['cols']:
+                matrix_sections.append({
+                    **section,
+                    'rows': section_rows,
+                })
 
     return render(request, 'bpi/bpi_matrix.html', {
         'selected_kelas': selected_kelas,
         'kelas_list': kelas_list,
         'sem_aktif': sem_aktif,
         'skl_cols': skl_cols,
-        'row_data': row_data,
+        'matrix_sections': matrix_sections,
     })
 
 

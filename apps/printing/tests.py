@@ -5,6 +5,7 @@ from apps.core.models import Pendidik, Sekolah
 from apps.master_akademik.models import TahunAjaran, Semester, Fase, Kelas, Murid, AnggotaKelas
 from apps.kurikulum.models import MataPelajaran, PembelajaranKelas
 from apps.penilaian.models import NilaiAkhir, KokurikulerNilai, EkstrakurikulerNilai, PrestasiMurid, Ketidakhadiran, CatatanWaliKelas
+from apps.bpi.models import NilaiBPI, SKLBPI
 
 class PrintingTests(TestCase):
     def setUp(self):
@@ -139,6 +140,62 @@ class PrintingTests(TestCase):
         self.assertContains(response, "Muhammad Arhan Al-Fatih")
         self.assertContains(response, "Halaman 1 dari 6")
         self.assertContains(response, "Halaman 6 dari 6")
+
+    def test_bpi_rapor_list_and_print_view(self):
+        response = self.client.get(reverse('class_rapor_bpi_list', kwargs={'kelas_id': self.kelas_1.id}))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Cetak Rapor BPI")
+        self.assertContains(response, reverse('rapor_bpi_print', kwargs={'anggota_id': self.anggota.id}))
+
+        SKLBPI.objects.create(
+            kategori='KOGNITIF', tingkat=1, semester=1, nomor=1,
+            no_skl='K1', deskripsi='  mengenal   doa harian. ',
+        )
+        SKLBPI.objects.create(
+            kategori='KOGNITIF', tingkat=1, semester=1, nomor=2,
+            no_skl='K2', deskripsi='Memahami adab belajar',
+        )
+        SKLBPI.objects.create(
+            kategori='PRAKTIK', tingkat=1, semester=1, nomor=1,
+            no_skl='P1', deskripsi='Mempraktikkan wudhu dengan tertib',
+        )
+        SKLBPI.objects.create(
+            kategori='PRAKTIK', tingkat=1, semester=1, nomor=2,
+            no_skl='P2', deskripsi='Melaksanakan sholat dengan tertib',
+        )
+        NilaiBPI.objects.create(
+            anggota_kelas=self.anggota,
+            semester=self.sem,
+            nilai_json={
+                'KOG_1': {'nilai': 3.5, 'predikat': 'A'},
+                'KOG_2': {'nilai': 2.0, 'predikat': 'D'},
+                'PRA_1': {'nilai': 2.5, 'predikat': 'C'},
+                'PRA_2': {'nilai': 4.0, 'predikat': 'A'},
+            },
+            rata_rata=3.0,
+            predikat='B',
+            saran='Ananda menunjukkan perkembangan yang baik.',
+            is_approved=True,
+        )
+
+        report = self.client.get(reverse('rapor_bpi_print', kwargs={'anggota_id': self.anggota.id}))
+        self.assertEqual(report.status_code, 200)
+        self.assertContains(report, 'RAPOR BINA PRIBADI ISLAMI')
+        self.assertContains(report, 'class="value student-name"')
+        self.assertContains(report, 'white-space: nowrap;')
+        self.assertContains(report, 'Mengenal doa harian')
+        self.assertContains(report, 'Murid sangat mampu mengenal doa harian')
+        self.assertContains(report, 'masih perlu bimbingan untuk memahami adab belajar')
+        self.assertContains(report, 'Mempraktikkan wudhu dengan tertib')
+        self.assertContains(report, 'Murid sangat mampu melaksanakan sholat dengan tertib')
+        self.assertContains(report, 'cukup mampu mempraktikkan wudhu dengan tertib')
+        self.assertContains(report, 'Mengenal doa harian</td>')
+        self.assertContains(report, '3.50')
+        self.assertContains(report, '2.50')
+        self.assertContains(report, '2.75')
+        self.assertContains(report, '3.25')
+        self.assertContains(report, 'Ananda menunjukkan perkembangan yang baik.')
+        self.assertContains(report, 'margin: 1.98cm')
 
     def test_cover_print_view(self):
         response = self.client.get(reverse('cover_print', kwargs={'anggota_id': self.anggota.id}))

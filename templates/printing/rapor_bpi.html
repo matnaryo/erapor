@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rapor Bina Pribadi Islami - {{ murid.nama_lengkap }}</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 1.98cm;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: #000;
+      background: #f1f5f9;
+      font-family: "Times New Roman", Times, serif;
+      font-size: 11pt;
+      line-height: 1.35;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .print-control-bar {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 20px;
+      color: #fff;
+      background: #0f172a;
+      font: 13px system-ui, sans-serif;
+    }
+
+    .print-control-bar button {
+      padding: 8px 14px;
+      color: #fff;
+      background: #047857;
+      border: 0;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .paper {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 20px auto;
+      padding: 1.98cm;
+      background: #fff;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, .1);
+    }
+
+    .school-heading {
+      padding-bottom: 8px;
+      text-align: center;
+    }
+
+    .school-letterhead {
+      display: block;
+      width: 100%;
+      height: auto;
+      object-position: center;
+    }
+
+    .school-name {
+      font-size: 13pt;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .report-title {
+      margin: 10px 0;
+      text-align: center;
+      font-size: 12pt;
+      font-weight: 700;
+    }
+
+    .identity {
+      width: 100%;
+      margin-bottom: 12px;
+      border-collapse: collapse;
+      table-layout: fixed;
+      line-height: 1.35;
+    }
+
+    .identity td {
+      padding: 1px 3px;
+      vertical-align: top;
+    }
+
+    .identity .label {
+      white-space: nowrap;
+    }
+
+    .identity .separator {
+      width: 2%;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .identity .value {
+      overflow-wrap: anywhere;
+    }
+
+    .identity .student-name {
+      white-space: nowrap;
+      overflow-wrap: normal;
+      overflow: visible;
+    }
+
+    .identity .right-block {
+      white-space: nowrap;
+      overflow-wrap: normal;
+    }
+
+    .section {
+      margin-top: 12px;
+      break-inside: avoid;
+    }
+
+    .section-title {
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+
+    .report-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .report-table th,
+    .report-table td {
+      border: 1px solid #000;
+      padding: 4px 5px;
+      vertical-align: middle;
+      overflow-wrap: anywhere;
+    }
+
+    .report-table thead {
+      display: table-header-group;
+    }
+
+    .report-table tr {
+      break-inside: avoid;
+    }
+
+    .report-table th {
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .number,
+    .grade {
+      text-align: center;
+    }
+
+    .average-label {
+      text-align: center;
+    }
+
+    .average-description {
+      text-align: justify;
+      text-align-last: left;
+    }
+
+    .suggestion {
+      margin-top: 14px;
+      break-inside: avoid;
+    }
+
+    .suggestion-title {
+      padding: 4px 6px;
+      border: 1px solid #000;
+      font-weight: 700;
+    }
+
+    .suggestion-text {
+      min-height: 42px;
+      padding: 6px;
+      border: 1px solid #000;
+      border-top: 0;
+      text-align: justify;
+    }
+
+    .signatures {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      margin-top: 22px;
+      break-inside: avoid;
+    }
+
+    .signature {
+      min-width: 0;
+      text-align: center;
+    }
+
+    .signature-date {
+      height: 1.35em;
+    }
+
+    .signature-space {
+      height: 64px;
+    }
+
+    @media print {
+      body {
+        background: #fff;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .paper {
+        width: auto;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-control-bar no-print">
+    <strong>Rapor Bina Pribadi Islami &mdash; {{ murid.nama_lengkap }} (Kelas {{ kelas.nama }})</strong>
+    <button type="button" onclick="window.print()">Cetak</button>
+  </div>
+
+  <main class="paper">
+    <header class="school-heading">
+      {% if sekolah.kop_sekolah %}
+      <img class="school-letterhead" src="{{ sekolah.kop_sekolah.url }}" alt="Kop {{ sekolah.nama }}">
+      {% else %}
+      <div class="school-name">{{ sekolah.nama }}</div>
+      <div>{{ sekolah.alamat }}</div>
+      <div>NPSN: {{ sekolah.npsn }}{% if sekolah.telepon %} &bull; Telp: {{ sekolah.telepon }}{% endif %}</div>
+      {% endif %}
+    </header>
+
+    <h1 class="report-title">RAPOR BINA PRIBADI ISLAMI</h1>
+
+    <table class="identity">
+      <colgroup>
+        <col style="width: 13%">
+        <col style="width: 2%">
+        <col style="width: 45%">
+        <col style="width: 17%">
+        <col style="width: 11%">
+        <col style="width: 2%">
+        <col style="width: 10%">
+      </colgroup>
+      <tbody>
+        <tr>
+          <td class="label">Nama Murid</td>
+          <td class="separator">:</td>
+          <td class="value student-name"><strong>{{ murid.nama_lengkap }}</strong></td>
+          <td aria-hidden="true"></td>
+          <td class="label right-block">Kelas</td>
+          <td class="separator right-block">:</td>
+          <td class="value right-block">
+            {% if kelas.tingkat == 1 %}I{% elif kelas.tingkat == 2 %}II{% elif kelas.tingkat == 3 %}III{% elif kelas.tingkat == 4 %}IV{% elif kelas.tingkat == 5 %}V{% elif kelas.tingkat == 6 %}VI{% else %}{{ kelas.tingkat }}{% endif %}
+          </td>
+        </tr>
+        <tr>
+          <td class="label">NIS / NISN</td>
+          <td class="separator">:</td>
+          <td class="value">{{ murid.nis }} / {{ murid.nisn }}</td>
+          <td aria-hidden="true"></td>
+          <td class="label right-block">Semester</td>
+          <td class="separator right-block">:</td>
+          <td class="value right-block">{% if sem %}{% if sem.semester == 1 %}1 (satu){% else %}2 (dua){% endif %}{% else %}-{% endif %}</td>
+        </tr>
+        <tr>
+          <td class="label">Fase</td>
+          <td class="separator">:</td>
+          <td class="value">{{ kelas.fase.kode }}</td>
+          <td aria-hidden="true"></td>
+          <td class="label right-block">Tahun Ajaran</td>
+          <td class="separator right-block">:</td>
+          <td class="value right-block">{{ ta.nama }}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    {% for section in sections %}
+    <section class="section">
+      <div class="section-title">{{ forloop.counter }}. {{ section.kategori }}</div>
+      <table class="report-table">
+        <colgroup>
+          <col style="width: 12%">
+          <col style="width: 26%">
+          <col style="width: 12%">
+          <col style="width: 12%">
+          <col style="width: 38%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>NO SKL</th>
+            <th>MATERI</th>
+            <th>NILAI</th>
+            <th>HURUF</th>
+            <th>DESKRIPSI</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in section.rows %}
+          <tr>
+            <td>{{ row.nomor }}</td>
+            <td>{{ row.materi }}</td>
+            <td class="number">{{ row.nilai }}</td>
+            <td class="grade">{{ row.predikat }}</td>
+            <td>{{ row.deskripsi }}</td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" class="number">Belum ada data {{ section.kategori|lower }}.</td>
+          </tr>
+          {% endfor %}
+          <tr class="average-row">
+            <td colspan="2" class="average-label">NILAI RATA-RATA</td>
+            <td class="number">{{ section.rata_rata }}</td>
+            <td class="grade">{{ section.predikat }}</td>
+            <td class="average-description">{{ section.deskripsi_rata_rata }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+    {% endfor %}
+
+    <section class="suggestion">
+      <div class="suggestion-title">C. SARAN WALI KELAS</div>
+      <div class="suggestion-text">{{ saran_bpi|default:"" }}</div>
+    </section>
+
+    <div class="signatures">
+      <div class="signature">
+        <div class="signature-date"></div>
+        <div>Orang Tua/Wali,</div>
+        <div class="signature-space"></div>
+        <div>(........................................)</div>
+      </div>
+      <div class="signature">
+        <div class="signature-date">{{ sem.titimangsa_tempat|default:"Sleman" }}, {{ sem.titimangsa_tanggal|date:"d F Y" }}</div>
+        <div>Wali Kelas,</div>
+        <div class="signature-space"></div>
+        <div><strong>{{ kelas.wali_kelas.nama_lengkap|default:"" }}</strong></div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

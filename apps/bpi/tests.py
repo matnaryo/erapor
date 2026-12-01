@@ -74,6 +74,10 @@ class BPITests(TestCase):
         res_m_get = self.client.get(matrix_url)
         self.assertContains(res_m_get, 'value="3.5"')
         self.assertContains(res_m_get, 'value="3.3"')
+        self.assertContains(res_m_get, 'KOG.SKL-K1')
+        self.assertContains(res_m_get, 'PRA.SKL-P1')
+        self.assertContains(res_m_get, 'Kognitif')
+        self.assertContains(res_m_get, 'Praktik')
 
         # Generate AI Saran (mock response Ollama agar test cepat & deterministik)
         saran_url = reverse('bpi_saran_input', kwargs={'kelas_id': self.kelas.id})

@@ -236,8 +236,8 @@
 
         {% if user_role != 'GURU_MAPEL' and user_role != 'GURU_QURAN' and user_role != 'PEMBINA_EKSKUL' %}
         <!-- Rapor -->
-        <div x-data="{ open: {% if url_name in 'class_cover_list class_cover_default class_rapor_list class_rapor_default class_print_list class_print_default' %}true{% else %}false{% endif %} }" class="pt-0.5">
-          <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 rounded-lg font-semibold transition {% if url_name in 'class_cover_list class_cover_default class_rapor_list class_rapor_default class_print_list class_print_default' %}text-emerald-800 bg-emerald-50/60{% else %}text-slate-700 hover:bg-slate-50 hover:text-slate-900{% endif %}">
+        <div x-data="{ open: {% if url_name in 'class_cover_list class_cover_default class_rapor_list class_rapor_default class_print_list class_print_default class_rapor_bpi_list class_rapor_bpi_default' %}true{% else %}false{% endif %} }" class="pt-0.5">
+          <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 rounded-lg font-semibold transition {% if url_name in 'class_cover_list class_cover_default class_rapor_list class_rapor_default class_print_list class_print_default class_rapor_bpi_list class_rapor_bpi_default' %}text-emerald-800 bg-emerald-50/60{% else %}text-slate-700 hover:bg-slate-50 hover:text-slate-900{% endif %}">
             <span class="flex items-center gap-2.5">
               <span class="text-sm">🖨️</span>
               <span>Rapor</span>
@@ -247,10 +247,7 @@
           <div x-show="open" x-cloak class="mt-0.5 ml-4 pl-3 border-l border-slate-200 space-y-0.5">
             <a href="{% if current_kelas %}{% url 'class_cover_list' kelas_id=current_kelas.id %}{% else %}{% url 'class_cover_default' %}{% endif %}" class="block px-2.5 py-1.5 rounded-md transition {% if url_name in 'class_cover_list class_cover_default' %}bg-emerald-50 text-emerald-800 font-semibold{% else %}text-slate-600 hover:bg-slate-50 hover:text-slate-900{% endif %}">Cover</a>
             <a href="{% if current_kelas %}{% url 'class_rapor_list' kelas_id=current_kelas.id %}{% else %}{% url 'class_rapor_default' %}{% endif %}" class="block px-2.5 py-1.5 rounded-md transition {% if url_name in 'class_rapor_list class_rapor_default class_print_list class_print_default' %}bg-emerald-50 text-emerald-800 font-semibold{% else %}text-slate-600 hover:bg-slate-50 hover:text-slate-900{% endif %}">Intrakurikuler</a>
-            <span class="flex items-center justify-between px-2.5 py-1.5 rounded-md text-slate-400 cursor-not-allowed">
-              <span>BPI</span>
-              <span class="text-[9px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded font-semibold">Segera</span>
-            </span>
+            <a href="{% if current_kelas %}{% url 'class_rapor_bpi_list' kelas_id=current_kelas.id %}{% else %}{% url 'class_rapor_bpi_default' %}{% endif %}" class="block px-2.5 py-1.5 rounded-md transition {% if url_name in 'class_rapor_bpi_list class_rapor_bpi_default' %}bg-emerald-50 text-emerald-800 font-semibold{% else %}text-slate-600 hover:bg-slate-50 hover:text-slate-900{% endif %}">BPI</a>
           </div>
         </div>
         {% endif %}
