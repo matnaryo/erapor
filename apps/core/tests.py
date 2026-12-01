@@ -1,3 +1,6 @@
+from io import BytesIO
+import openpyxl
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, Client
 from django.urls import reverse
 from django.contrib.auth.models import User
@@ -362,12 +365,17 @@ class FrontendMasterDataTest(TestCase):
             'kabupaten_kota': 'Sleman',
             'provinsi': 'D.I. Yogyakarta',
             'kode_pos': '55581',
-            'titimangsa_default': 'Sleman',
+            'telepon': '(0274) 868123',
+            'website': 'https://sditlhs.sch.id',
+            'email': 'info@sditlhs.sch.id',
             'kepala_sekolah_nama': 'Ustadz Kepala',
             'kepala_sekolah_nip': '12345',
         })
         self.assertEqual(res_profil.status_code, 302)
         self.assertEqual(Sekolah.objects.first().nama, 'SDIT LHS Test')
+        self.assertEqual(Sekolah.objects.first().telepon, '(0274) 868123')
+        self.assertEqual(Sekolah.objects.first().website, 'https://sditlhs.sch.id')
+        self.assertEqual(Sekolah.objects.first().email, 'info@sditlhs.sch.id')
 
         # 2. Tahun Ajaran
         res_ta = self.client.post(reverse('tahun_ajaran_list'), {
@@ -427,3 +435,39 @@ class FrontendMasterDataTest(TestCase):
         self.assertIn('ram_percent', stats_json)
         self.assertIn('ollama_ram_mb', stats_json)
         self.assertIn('temp_c', stats_json)
+
+        # 7. Template & Upload Excel Data Guru & Pengguna (NIPY & No WA opsional)
+        res_tpl = self.client.get(reverse('guru_excel_template'))
+        self.assertEqual(res_tpl.status_code, 200)
+        self.assertIn('spreadsheetml', res_tpl['Content-Type'])
+
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.append(['Nama/Profil', 'Username', 'Email', 'Password', 'Peran', 'NIPY', 'No WA', 'Jenis Kelamin'])
+        ws.append(['Ustadz Excel, S.Pd.', 'ustadz.excel', 'excel@sekolah.sch.id', 'rahasia123', 'Wali Kelas', '19900101', '0811223344', 'L'])
+        ws.append(['Ustadzah Quran, S.Pd.I.', 'ustadzah.quran', '', 'rahasia123', 'Guru Quran', '', '', 'Perempuan'])
+        buf = BytesIO()
+        wb.save(buf)
+        buf.seek(0)
+        upload_file = SimpleUploadedFile(
+            'guru_import.xlsx',
+            buf.getvalue(),
+            content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        )
+        res_up = self.client.post(reverse('guru_excel_upload'), {'excel_file': upload_file})
+        self.assertEqual(res_up.status_code, 302)
+
+        g1 = Pendidik.objects.get(user__username='ustadz.excel')
+        self.assertEqual(g1.role, 'WALI_KELAS')
+        self.assertEqual(g1.email, 'excel@sekolah.sch.id')
+        self.assertEqual(g1.user.email, 'excel@sekolah.sch.id')
+        self.assertEqual(g1.niy, '19900101')
+        self.assertEqual(g1.no_hp, '0811223344')
+        self.assertEqual(g1.jenis_kelamin, 'L')
+
+        g2 = Pendidik.objects.get(user__username='ustadzah.quran')
+        self.assertEqual(g2.role, 'GURU_QURAN')
+        self.assertEqual(g2.email, '')
+        self.assertEqual(g2.niy, '')
+        self.assertEqual(g2.no_hp, '')
+        self.assertEqual(g2.jenis_kelamin, 'P')

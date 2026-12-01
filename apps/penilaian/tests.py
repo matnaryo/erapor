@@ -298,3 +298,15 @@ class PenilaianTests(TestCase):
         self.assertContains(response, f'id="tp_{self.anggota.id}_1"')
         # Kolom yang tidak dirumuskan (misal TP 15) harus disabled
         self.assertContains(response, 'disabled readonly tabindex="-1"')
+
+    def test_deleted_master_tp_not_returned_from_stale_json(self):
+        # Simulasikan tp_deskripsi_json masih menyimpan TP urutan 2 yang sudah dihapus dari master
+        self.pembelajaran.tp_deskripsi_json = {
+            '1': "Membilang cacah bilangan hingga 20 dan menyelesaikan operasi penjumlahan konkrit.",
+            '2': "TP lama yang sudah dihapus",
+        }
+        self.pembelajaran.save(update_fields=['tp_deskripsi_json'])
+
+        tps = get_tp_descriptions(self.pembelajaran)
+        self.assertEqual(list(tps.keys()), [1])
+        self.assertNotIn(2, tps)

@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.http import JsonResponse
 from apps.core.decorators import role_required
 from apps.master_akademik.models import Kelas, AnggotaKelas, Semester, TahunAjaran
-from apps.kurikulum.models import PembelajaranKelas, MataPelajaran, TPKokurikuler
+from apps.kurikulum.models import PembelajaranKelas, MataPelajaran, TPKokurikuler, TujuanPembelajaran
 from .models import (
     NilaiAkhir, NilaiTP, KokurikulerNilai, EkstrakurikulerNilai, 
     PrestasiMurid, Ketidakhadiran, CatatanWaliKelas
@@ -119,15 +119,33 @@ def nilai_mupel_input_view(request, pembelajaran_id):
         action = request.POST.get('action', 'save')
 
         if action == 'save_tp_desc':
-            # Simpan keterangan deskripsi TP 1-15
+            # Simpan keterangan deskripsi TP 1-15 dan sinkronkan ke master TujuanPembelajaran per tingkat & semester
             custom_tp = {}
             for i in range(1, 16):
                 val = request.POST.get(f"tp_desc_{i}", "").strip()
                 if val:
                     custom_tp[str(i)] = val
+                    TujuanPembelajaran.objects.update_or_create(
+                        mata_pelajaran=mupel,
+                        tingkat=kelas.tingkat,
+                        semester=sem.semester,
+                        urutan=i,
+                        defaults={
+                            'fase': fase,
+                            'kode': f"TP {i}",
+                            'deskripsi': val,
+                        },
+                    )
+                else:
+                    TujuanPembelajaran.objects.filter(
+                        mata_pelajaran=mupel,
+                        tingkat=kelas.tingkat,
+                        semester=sem.semester,
+                        urutan=i,
+                    ).delete()
             pembelajaran.tp_deskripsi_json = custom_tp
             pembelajaran.save()
-            messages.success(request, f"Keterangan Tujuan Pembelajaran (TP 1 - 15) untuk {mupel.nama} berhasil diperbarui.")
+            messages.success(request, f"Keterangan Tujuan Pembelajaran (TP 1 - 15) untuk {mupel.nama} berhasil diperbarui & disinkronkan ke tingkat {kelas.tingkat}.")
             return redirect('nilai_mupel_input', pembelajaran_id=pembelajaran.id)
 
         # Action == 'save' atau 'auto_generate'
@@ -271,7 +289,7 @@ def nilai_mupel_input_view(request, pembelajaran_id):
     is_admin = request.user.is_superuser or (pendidik and pendidik.role in ['SUPERADMIN', 'KURIKULUM', 'KEPALA_SEKOLAH'])
     if is_admin:
         for k_item in Kelas.objects.filter(tahun_ajaran=kelas.tahun_ajaran):
-            ensure_pembelajaran_kelas(k_item, sem, k_item.wali_kelas)
+            ensure_pembelajaran_kelas(k_item, sem, k_item.wali_kelas or pendidik)
         daftar_kelas_mupel = PembelajaranKelas.objects.filter(
             mata_pelajaran=mupel,
             semester=sem,

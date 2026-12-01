@@ -5,76 +5,84 @@
 
 {% block content %}
 <div class="max-w-4xl mx-auto space-y-6">
-  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-    <div class="border-b border-slate-100 pb-4 mb-5">
-      <h2 class="text-lg font-bold text-slate-800">Profil Lembaga Sekolah</h2>
-      <p class="text-xs text-slate-500 mt-0.5">Identitas resmi sekolah, kepala sekolah, logo, dan kop surat rapor.</p>
-    </div>
+  <div class="bg-gradient-to-r from-emerald-800 to-emerald-950 rounded-xl shadow-md p-6 text-white">
+    <h2 class="text-xl font-bold tracking-tight text-white">Profil Sekolah</h2>
+    <p class="text-xs text-emerald-100/80 mt-0.5">Identitas resmi sekolah, kontak, kepala sekolah, logo, dan kop surat.</p>
+  </div>
 
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
     <form method="post" enctype="multipart/form-data" class="space-y-5">
       {% csrf_token %}
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="md:col-span-2">
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Sekolah</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">1. Nama Sekolah</label>
           {{ form.nama }}
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">NPSN</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">2. NPSN</label>
           {{ form.npsn }}
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">NSS</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">3. NSS</label>
           {{ form.nss }}
         </div>
         <div class="md:col-span-2">
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat Lengkap</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">4. Alamat Jalan</label>
           {{ form.alamat }}
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Desa / Kelurahan</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">5. Desa/Kalurahan</label>
           {{ form.desa_kelurahan }}
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Kecamatan</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">6. Kecamatan/Kapanewon</label>
           {{ form.kecamatan }}
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Kabupaten / Kota</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">7. Kabupaten/Kota</label>
           {{ form.kabupaten_kota }}
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Provinsi</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">8. Propinsi</label>
           {{ form.provinsi }}
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Kode Pos</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">9. Kode Pos</label>
           {{ form.kode_pos }}
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Kota Titimangsa Default</label>
-          {{ form.titimangsa_default }}
+          <label class="block text-xs font-semibold text-slate-700 mb-1">10. Telepon</label>
+          {{ form.telepon }}
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Kepala Sekolah</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">11. Website</label>
+          {{ form.website }}
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">12. E-mail</label>
+          {{ form.email }}
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">13. Nama Kepala Sekolah</label>
           {{ form.kepala_sekolah_nama }}
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">NIP/NIY Kepala Sekolah</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">14. NIPY</label>
           {{ form.kepala_sekolah_nip }}
         </div>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-slate-100">
         <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-          <label class="block text-xs font-semibold text-slate-700">Logo Sekolah</label>
+          <label class="block text-xs font-semibold text-slate-700">15. Logo</label>
           {% if sekolah.logo_sekolah %}
           <img src="{{ sekolah.logo_sekolah.url }}" alt="Logo Sekolah" class="h-16 object-contain rounded border border-slate-200 bg-white p-1">
           {% endif %}
           {{ form.logo_sekolah }}
         </div>
         <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-          <label class="block text-xs font-semibold text-slate-700">Gambar Kop Sekolah (Banner Resmi)</label>
+          <label class="block text-xs font-semibold text-slate-700">16. Kop</label>
           {% if sekolah.kop_sekolah %}
           <img src="{{ sekolah.kop_sekolah.url }}" alt="Kop Sekolah" class="h-16 object-contain rounded border border-slate-200 bg-white p-1">
           {% endif %}

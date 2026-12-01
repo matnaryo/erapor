@@ -1,3 +1,6 @@
+from io import BytesIO
+import openpyxl
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, Client
 from django.urls import reverse
 from django.contrib.auth.models import User
@@ -143,4 +146,32 @@ class MasterAkademikTests(TestCase):
         """Memastikan input nama romawi seperti 'IA' otomatis distandarisasi menjadi '1A'."""
         k = Kelas.objects.create(tahun_ajaran=self.ta, fase=self.fase_a, tingkat=1, nama="IA")
         self.assertEqual(k.nama, "1A")
+
+    def test_murid_excel_template_and_upload(self):
+        k1a = Kelas.objects.create(tahun_ajaran=self.ta, fase=self.fase_a, tingkat=1, nama="1A", wali_kelas=self.pendidik)
+
+        res_tpl = self.client.get(reverse('murid_excel_template'))
+        self.assertEqual(res_tpl.status_code, 200)
+        self.assertIn('spreadsheetml', res_tpl['Content-Type'])
+
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.append(['Nama Lengkap', 'NIS', 'NISN', 'Jenis Kelamin', 'Tempat Lahir', 'Tanggal Lahir', 'Alamat Lengkap', 'Kelas', 'No Absen'])
+        ws.append(['Zaid Al-Farisi', '26099', '0159998888', 'L', 'Sleman', '2019-06-15', 'Ngaglik, Sleman', '1A', 5])
+        buf = BytesIO()
+        wb.save(buf)
+        buf.seek(0)
+        upload_file = SimpleUploadedFile(
+            'murid_import.xlsx',
+            buf.getvalue(),
+            content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        )
+        res_up = self.client.post(reverse('murid_excel_upload'), {'excel_file': upload_file})
+        self.assertEqual(res_up.status_code, 302)
+
+        m = Murid.objects.get(nisn='0159998888')
+        self.assertEqual(m.nama_lengkap, 'Zaid Al-Farisi')
+        self.assertEqual(m.jenis_kelamin, 'L')
+        ag = AnggotaKelas.objects.get(kelas=k1a, murid=m)
+        self.assertEqual(ag.nomor_absen, 5)
 

@@ -11,10 +11,6 @@
     <div class="absolute -right-8 -bottom-8 w-48 h-48 bg-emerald-500/20 rounded-full blur-3xl"></div>
     <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
-        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-700/60 text-emerald-200 text-xs font-medium mb-2 border border-emerald-500/30">
-          <span>Peran Aktif:</span>
-          <strong class="text-white">{{ user_role|default:"Pendidik" }}</strong>
-        </div>
         <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Selamat datang, {{ profil_pendidik.nama_lengkap|default:user.username }}!</h1>
         <p class="text-xs sm:text-sm text-emerald-100/90 mt-1">
           Aplikasi e-Rapor Kurikulum Merdeka & Asisten AI Lokal &mdash; {{ sekolah_aktif.nama|default:"SDIT Luqman Al Hakim Sleman" }}
@@ -24,9 +20,8 @@
       <div class="flex items-center gap-2">
         {% if kelas_asuhan %}
           <div class="bg-white/10 backdrop-blur-md px-4 py-2.5 rounded-xl border border-white/15 text-center">
-            <div class="text-[10px] text-emerald-200 uppercase font-semibold">Kelas Asuhan</div>
             <div class="text-lg font-bold text-white">Kelas {{ kelas_asuhan.nama }}</div>
-            <div class="text-[10px] text-emerald-100">Fase {{ kelas_asuhan.fase.kode }} (Tingkat {{ kelas_asuhan.tingkat }})</div>
+            <div class="text-[10px] text-emerald-100">Fase {{ kelas_asuhan.fase.kode }}</div>
           </div>
         {% endif %}
       </div>

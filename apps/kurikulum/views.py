@@ -6,6 +6,26 @@ from apps.core.models import Pendidik
 from apps.master_akademik.models import Fase, Semester, TahunAjaran, Kelas
 from .models import MataPelajaran, KKTPRentang, TujuanPembelajaran, PembelajaranKelas, TPKokurikuler
 
+def _sync_tp_json_on_master_change(mupel_id, tingkat, semester, urutan, new_deskripsi=None):
+    """Sinkronkan cache tp_deskripsi_json pada PembelajaranKelas saat master TP diubah atau dihapus."""
+    key = str(urutan)
+    pks = PembelajaranKelas.objects.filter(
+        mata_pelajaran_id=mupel_id,
+        kelas__tingkat=tingkat,
+        semester__semester=semester,
+    )
+    for pk in pks:
+        json_data = dict(pk.tp_deskripsi_json or {})
+        if key not in json_data:
+            continue
+        if new_deskripsi is None:
+            json_data.pop(key, None)
+        else:
+            json_data[key] = new_deskripsi
+        pk.tp_deskripsi_json = json_data
+        pk.save(update_fields=['tp_deskripsi_json'])
+
+
 @login_required(login_url='login')
 def mupel_list_view(request):
     """Menampilkan Mata Pelajaran Resmi SDIT Luqman Al Hakim Sleman."""
@@ -99,7 +119,8 @@ def tp_list_view(request):
     mupel_list = MataPelajaran.objects.filter(is_active=True).order_by('urutan')
 
     guru_tingkat_list = []
-    if pendidik and pendidik.role == 'GURU_MAPEL':
+    is_restricted_guru = (not request.user.is_superuser) and pendidik and pendidik.role in ['GURU_MAPEL', 'WALI_KELAS']
+    if pendidik and pendidik.role == 'GURU_MAPEL' and not request.user.is_superuser:
         ampu_mupel_ids = PembelajaranKelas.objects.filter(
             guru_pengampu=pendidik
         ).values_list('mata_pelajaran_id', flat=True).distinct()
@@ -107,28 +128,31 @@ def tp_list_view(request):
         guru_tingkat_list = list(PembelajaranKelas.objects.filter(
             guru_pengampu=pendidik
         ).values_list('kelas__tingkat', flat=True).distinct().order_by('kelas__tingkat'))
+    elif pendidik and pendidik.role == 'WALI_KELAS' and not request.user.is_superuser:
+        wali_tingkat = set(pendidik.kelas_asuhan.values_list('tingkat', flat=True))
+        ajar_tingkat = set(PembelajaranKelas.objects.filter(guru_pengampu=pendidik).values_list('kelas__tingkat', flat=True))
+        guru_tingkat_list = sorted(wali_tingkat | ajar_tingkat)
 
     selected_mupel = mupel_list.filter(id=mupel_id).first() if mupel_id else mupel_list.first()
 
-    # Opsi pilihan Tingkat Kelas (1 s/d 6)
+    # Opsi pilihan Tingkat Kelas (dibatasi ke tingkat yang diampu untuk Guru Mapel / Wali Kelas)
+    allowed_tingkats = guru_tingkat_list if is_restricted_guru else list(range(1, 7))
     tingkat_options = []
-    for t in range(1, 7):
+    for t in allowed_tingkats:
         f_k = 'A' if t in [1, 2] else ('B' if t in [3, 4] else 'C')
-        is_ampu = (t in guru_tingkat_list) if (pendidik and pendidik.role == 'GURU_MAPEL') else True
         tingkat_options.append({
             'tingkat': t,
             'fase_kode': f_k,
-            'is_ampu': is_ampu,
-            'label': f"Kelas {t} (Fase {f_k})"
+            'is_ampu': True,
+            'label': f"Kelas {t}"
         })
 
     # Tentukan selected_tingkat
-    if tingkat_param in ['1', '2', '3', '4', '5', '6']:
+    if tingkat_param in ['1', '2', '3', '4', '5', '6'] and int(tingkat_param) in allowed_tingkats:
         selected_tingkat = int(tingkat_param)
     elif tingkat_param == 'all':
         selected_tingkat = 'all'
     else:
-        # Default: tampilkan semua tingkat agar tidak ada TP yang tersembunyi
         selected_tingkat = 'all'
 
     # Tentukan selected_fase
@@ -179,6 +203,8 @@ def tp_list_view(request):
         elif action == 'edit':
             tp_id = request.POST.get('tp_id')
             tp = get_object_or_404(TujuanPembelajaran, id=tp_id)
+            old_tingkat = tp.tingkat
+            old_urutan = tp.urutan
             kode = request.POST.get('kode', '').strip()
             deskripsi = request.POST.get('deskripsi', '').strip()
             t_input = int(request.POST.get('tingkat', tp.tingkat))
@@ -194,6 +220,9 @@ def tp_list_view(request):
                 if f_obj:
                     tp.fase = f_obj
                 tp.save()
+                if old_tingkat != t_input or old_urutan != u_input:
+                    _sync_tp_json_on_master_change(tp.mata_pelajaran_id, old_tingkat, tp.semester, old_urutan, None)
+                _sync_tp_json_on_master_change(tp.mata_pelajaran_id, t_input, tp.semester, u_input, deskripsi)
                 messages.success(request, f"Tujuan Pembelajaran {tp.kode} berhasil diperbarui.")
             return redirect(f"{request.path}?mupel={tp.mata_pelajaran_id}&tingkat={t_input}&sem={tp.semester}")
 
@@ -203,8 +232,10 @@ def tp_list_view(request):
             m_id = tp.mata_pelajaran_id
             t_del = tp.tingkat
             sem_del = tp.semester
+            u_del = tp.urutan
             kode_del = tp.kode
             tp.delete()
+            _sync_tp_json_on_master_change(m_id, t_del, sem_del, u_del, None)
             messages.success(request, f"Tujuan Pembelajaran {kode_del} berhasil dihapus.")
             return redirect(f"{request.path}?mupel={m_id}&tingkat={t_del}&sem={sem_del}")
 
@@ -219,16 +250,19 @@ def tp_list_view(request):
             tp_qs = tp_qs.filter(tingkat=selected_tingkat)
         elif selected_fase:
             tp_qs = tp_qs.filter(fase=selected_fase)
+        if is_restricted_guru:
+            tp_qs = tp_qs.filter(tingkat__in=allowed_tingkats)
 
         tp_items = list(tp_qs.order_by('tingkat', 'urutan'))
 
-    # Kelompokkan TP berdasarkan Tingkat Kelas (1 s/d 6)
+    # Kelompokkan TP berdasarkan Tingkat Kelas yang boleh dilihat
     if selected_tingkat != 'all':
         tingkat_display_list = [selected_tingkat]
     elif selected_fase:
-        tingkat_display_list = [1, 2] if selected_fase.kode == 'A' else ([3, 4] if selected_fase.kode == 'B' else [5, 6])
+        fase_tingkats = [1, 2] if selected_fase.kode == 'A' else ([3, 4] if selected_fase.kode == 'B' else [5, 6])
+        tingkat_display_list = [t for t in fase_tingkats if t in allowed_tingkats]
     else:
-        tingkat_display_list = list(range(1, 7))
+        tingkat_display_list = allowed_tingkats
 
     grouped_tp = []
     for t in tingkat_display_list:
@@ -245,8 +279,11 @@ def tp_list_view(request):
             'next_urutan': next_urutan
         })
 
+    dropdown_fase_list = [selected_fase] if (selected_tingkat != 'all' and selected_fase) else fase_list
+
     context = {
         'fase_list': fase_list,
+        'dropdown_fase_list': dropdown_fase_list,
         'mupel_list': mupel_list,
         'tingkat_options': tingkat_options,
         'selected_fase': selected_fase,

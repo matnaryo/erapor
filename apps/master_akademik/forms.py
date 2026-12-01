@@ -1,6 +1,7 @@
 from django import forms
 from django.db.models import Max
-from .models import Murid, Kelas, AnggotaKelas, TahunAjaran
+from apps.core.models import Pendidik
+from .models import Murid, Kelas, AnggotaKelas, TahunAjaran, Fase
 
 class MuridForm(forms.ModelForm):
     kelas_tujuan = forms.ModelChoiceField(
@@ -43,6 +44,30 @@ class MuridForm(forms.ModelForm):
         if user and hasattr(user, 'profil_pendidik') and user.profil_pendidik.role == 'WALI_KELAS':
             kelas_wali = user.profil_pendidik.kelas_asuhan.filter(tahun_ajaran=ta_aktif) if ta_aktif else user.profil_pendidik.kelas_asuhan.all()
             self.fields['kelas_tujuan'].queryset = kelas_wali.order_by('tingkat', 'nama')
+
+
+class KelasForm(forms.ModelForm):
+    class Meta:
+        model = Kelas
+        fields = ['tahun_ajaran', 'fase', 'tingkat', 'nama', 'wali_kelas']
+        widgets = {
+            'tingkat': forms.Select(choices=[(i, f'Kelas {i}') for i in range(1, 7)]),
+            'nama': forms.TextInput(attrs={'placeholder': 'Contoh: 1A, 2B, 3C'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        base_classes = "w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+        for field in self.fields.values():
+            field.widget.attrs['class'] = base_classes
+        self.fields['fase'].label_from_instance = lambda obj: f"Fase {obj.kode}"
+        self.fields['wali_kelas'].queryset = Pendidik.objects.filter(is_active=True).order_by('nama_lengkap')
+        self.fields['wali_kelas'].required = False
+        self.fields['wali_kelas'].empty_label = "-- Belum Ditentukan --"
+        if not (self.instance and self.instance.pk):
+            ta_aktif = TahunAjaran.objects.filter(is_active=True).first()
+            if ta_aktif:
+                self.fields['tahun_ajaran'].initial = ta_aktif
             if kelas_wali.exists():
                 first_k = kelas_wali.first()
                 self.fields['kelas_tujuan'].initial = first_k

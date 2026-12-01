@@ -22,10 +22,13 @@ class Sekolah(models.Model):
     kabupaten_kota = models.CharField(max_length=100, default="Sleman")
     provinsi = models.CharField(max_length=100, default="D.I. Yogyakarta")
     kode_pos = models.CharField(max_length=10, default="55581")
+    telepon = models.CharField(max_length=30, blank=True, verbose_name="Telepon")
+    website = models.CharField(max_length=200, blank=True, verbose_name="Website")
+    email = models.EmailField(blank=True, verbose_name="E-mail")
     titimangsa_default = models.CharField(max_length=100, default="Sleman", verbose_name="Kota Titimangsa")
     
     kepala_sekolah_nama = models.CharField(max_length=200, blank=True, verbose_name="Nama Kepala Sekolah")
-    kepala_sekolah_nip = models.CharField(max_length=50, blank=True, verbose_name="NIP/NIY Kepala Sekolah")
+    kepala_sekolah_nip = models.CharField(max_length=50, blank=True, verbose_name="NIPY Kepala Sekolah")
     
     kop_sekolah = models.ImageField(
         upload_to='kop_sekolah/', 
@@ -74,6 +77,7 @@ class Pendidik(models.Model):
     niy = models.CharField(max_length=50, blank=True, verbose_name="NIY (Nomor Induk Yayasan)")
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='GURU_MAPEL', verbose_name="Peran RBAC")
     jenis_kelamin = models.CharField(max_length=1, choices=GENDER_CHOICES, default='L')
+    email = models.EmailField(blank=True, verbose_name="Email")
     no_hp = models.CharField(max_length=25, blank=True, verbose_name="No. WhatsApp / HP")
     tanda_tangan_digital = models.ImageField(upload_to='ttd_pendidik/', blank=True, null=True)
     is_active = models.BooleanField(default=True, verbose_name="Status Aktif")

@@ -12,24 +12,27 @@ class SekolahForm(forms.ModelForm):
         fields = [
             'nama', 'npsn', 'nss', 'alamat',
             'desa_kelurahan', 'kecamatan', 'kabupaten_kota', 'provinsi', 'kode_pos',
-            'titimangsa_default', 'kepala_sekolah_nama', 'kepala_sekolah_nip',
-            'kop_sekolah', 'logo_sekolah',
+            'telepon', 'website', 'email',
+            'kepala_sekolah_nama', 'kepala_sekolah_nip',
+            'logo_sekolah', 'kop_sekolah',
         ]
         widgets = {
             'nama': forms.TextInput(attrs={'class': INPUT_CLASS}),
             'npsn': forms.TextInput(attrs={'class': INPUT_CLASS}),
             'nss': forms.TextInput(attrs={'class': INPUT_CLASS}),
-            'alamat': forms.Textarea(attrs={'class': INPUT_CLASS, 'rows': 3}),
+            'alamat': forms.Textarea(attrs={'class': INPUT_CLASS, 'rows': 2}),
             'desa_kelurahan': forms.TextInput(attrs={'class': INPUT_CLASS}),
             'kecamatan': forms.TextInput(attrs={'class': INPUT_CLASS}),
             'kabupaten_kota': forms.TextInput(attrs={'class': INPUT_CLASS}),
             'provinsi': forms.TextInput(attrs={'class': INPUT_CLASS}),
             'kode_pos': forms.TextInput(attrs={'class': INPUT_CLASS}),
-            'titimangsa_default': forms.TextInput(attrs={'class': INPUT_CLASS}),
+            'telepon': forms.TextInput(attrs={'class': INPUT_CLASS, 'placeholder': 'Contoh: (0274) 868xxx'}),
+            'website': forms.TextInput(attrs={'class': INPUT_CLASS, 'placeholder': 'Contoh: https://sditlhs.sch.id'}),
+            'email': forms.EmailInput(attrs={'class': INPUT_CLASS, 'placeholder': 'Contoh: info@sditlhs.sch.id'}),
             'kepala_sekolah_nama': forms.TextInput(attrs={'class': INPUT_CLASS}),
             'kepala_sekolah_nip': forms.TextInput(attrs={'class': INPUT_CLASS}),
-            'kop_sekolah': forms.ClearableFileInput(attrs={'class': FILE_CLASS}),
             'logo_sekolah': forms.ClearableFileInput(attrs={'class': FILE_CLASS}),
+            'kop_sekolah': forms.ClearableFileInput(attrs={'class': FILE_CLASS}),
         }
 
 
@@ -49,11 +52,12 @@ class PendidikForm(forms.ModelForm):
     class Meta:
         model = Pendidik
         fields = [
-            'nama_lengkap', 'nip', 'niy', 'role',
+            'nama_lengkap', 'email', 'nip', 'niy', 'role',
             'jenis_kelamin', 'no_hp', 'tanda_tangan_digital', 'is_active',
         ]
         widgets = {
             'nama_lengkap': forms.TextInput(attrs={'class': INPUT_CLASS}),
+            'email': forms.EmailInput(attrs={'class': INPUT_CLASS, 'placeholder': 'nama@sekolah.sch.id'}),
             'nip': forms.TextInput(attrs={'class': INPUT_CLASS}),
             'niy': forms.TextInput(attrs={'class': INPUT_CLASS}),
             'role': forms.Select(attrs={'class': INPUT_CLASS}),

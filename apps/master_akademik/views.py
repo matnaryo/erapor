@@ -1,3 +1,8 @@
+import datetime
+from io import BytesIO
+import openpyxl
+from openpyxl.styles import Font, PatternFill, Alignment
+from django.http import HttpResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -5,7 +10,7 @@ from django.core.paginator import Paginator
 from django.db.models import Q, Max
 from apps.core.decorators import role_required
 from .models import Murid, Kelas, AnggotaKelas, TahunAjaran, Semester
-from .forms import MuridForm
+from .forms import MuridForm, KelasForm
 
 @login_required(login_url='login')
 @role_required(['SUPERADMIN', 'KURIKULUM', 'WALI_KELAS', 'KEPALA_SEKOLAH'])
@@ -205,6 +210,24 @@ def kelas_list_view(request):
 
     return render(request, 'master_akademik/kelas_list.html', {'kelas_list': kelas_qs, 'ta_aktif': ta_aktif})
 
+
+@login_required(login_url='login')
+@role_required(['SUPERADMIN', 'KURIKULUM'])
+def kelas_create_view(request):
+    """Menambahkan rombongan belajar / kelas baru."""
+    if request.method == 'POST':
+        form = KelasForm(request.POST)
+        if form.is_valid():
+            kelas = form.save()
+            messages.success(request, f"Kelas '{kelas.nama}' ({kelas.tahun_ajaran.nama}) berhasil ditambahkan.")
+            return redirect('kelas_list')
+    else:
+        form = KelasForm()
+
+    return render(request, 'master_akademik/kelas_form.html', {
+        'form': form,
+    })
+
 @login_required(login_url='login')
 @role_required(['SUPERADMIN', 'KURIKULUM', 'WALI_KELAS'])
 def kelas_anggota_view(request, pk):
@@ -377,3 +400,234 @@ def tahun_ajaran_list_view(request):
     return render(request, 'master_akademik/tahun_ajaran_list.html', {
         'ta_list': ta_list,
     })
+
+
+def _parse_excel_date(raw_val):
+    if isinstance(raw_val, datetime.datetime):
+        return raw_val.date()
+    if isinstance(raw_val, datetime.date):
+        return raw_val
+    text = str(raw_val or "").strip()
+    if not text:
+        return None
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%Y/%m/%d"):
+        try:
+            return datetime.datetime.strptime(text, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+@login_required(login_url='login')
+@role_required(['SUPERADMIN', 'KURIKULUM', 'WALI_KELAS'])
+def murid_excel_template_view(request):
+    """Mengunduh template Excel (.xlsx) untuk unggah massal Data Murid."""
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Data Murid"
+
+    headers = [
+        "Nama Lengkap", "NIS", "NISN", "Jenis Kelamin",
+        "Tempat Lahir", "Tanggal Lahir", "Alamat Lengkap",
+        "Kelas", "No Absen", "Nama Ayah", "Nama Ibu",
+    ]
+    header_fill = PatternFill(start_color="065F46", end_color="065F46", fill_type="solid")
+    header_font = Font(color="FFFFFF", bold=True, size=11)
+
+    for col_idx, h in enumerate(headers, start=1):
+        cell = ws.cell(row=1, column=col_idx, value=h)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal="center", vertical="center")
+        ws.column_dimensions[openpyxl.utils.get_column_letter(col_idx)].width = 22
+
+    ws.append([
+        "Ahmad Fatih Al-Ghazali",
+        "260101",
+        "0151234567",
+        "L",
+        "Sleman",
+        "2019-05-12",
+        "Jl. Palagan Tentara Pelajar No. 52 Sleman",
+        "1A",
+        1,
+        "Budi Santoso",
+        "Siti Aminah",
+    ])
+
+    ws_guide = wb.create_sheet(title="Panduan Pengisian")
+    ws_guide.append(["Kolom", "Wajib / Opsional", "Keterangan"])
+    ws_guide.append(["Nama Lengkap", "Wajib", "Nama lengkap murid sesuai akta/ijazah"])
+    ws_guide.append(["NIS", "Wajib", "Nomor Induk Sekolah"])
+    ws_guide.append(["NISN", "Wajib", "Nomor Induk Siswa Nasional (unik)"])
+    ws_guide.append(["Jenis Kelamin", "Wajib", "L / Laki-laki atau P / Perempuan"])
+    ws_guide.append(["Tempat Lahir", "Wajib", "Kota/Kabupaten tempat lahir"])
+    ws_guide.append(["Tanggal Lahir", "Wajib", "Format YYYY-MM-DD (contoh: 2019-05-12) atau DD/MM/YYYY"])
+    ws_guide.append(["Alamat Lengkap", "Wajib", "Alamat tempat tinggal murid"])
+    ws_guide.append(["Kelas", "Opsional", "Nama kelas pada T.A. aktif (contoh: 1A, 2C) untuk penempatan otomatis"])
+    ws_guide.append(["No Absen", "Opsional", "Nomor urut di kelas (otomatis jika dikosongkan)"])
+    ws_guide.append(["Nama Ayah / Nama Ibu", "Opsional", "Nama orang tua murid"])
+    ws_guide.column_dimensions["A"].width = 22
+    ws_guide.column_dimensions["B"].width = 16
+    ws_guide.column_dimensions["C"].width = 70
+
+    buf = BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    response = HttpResponse(
+        buf.getvalue(),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    response["Content-Disposition"] = 'attachment; filename="template_data_murid.xlsx"'
+    return response
+
+
+@login_required(login_url='login')
+@role_required(['SUPERADMIN', 'KURIKULUM', 'WALI_KELAS'])
+def murid_excel_upload_view(request):
+    """Mengunggah file Excel (.xlsx) untuk membuat/memperbarui Data Murid secara massal."""
+    if request.method != 'POST':
+        return redirect('murid_list')
+
+    excel_file = request.FILES.get('excel_file')
+    if not excel_file:
+        messages.error(request, "Pilih berkas Excel (.xlsx) terlebih dahulu.")
+        return redirect('murid_list')
+
+    try:
+        wb = openpyxl.load_workbook(excel_file, data_only=True)
+        ws = wb.active
+    except Exception as e:
+        messages.error(request, f"Gagal membaca file Excel: {e}")
+        return redirect('murid_list')
+
+    rows = list(ws.iter_rows(values_only=True))
+    if len(rows) < 2:
+        messages.error(request, "File Excel kosong atau tidak memiliki baris data.")
+        return redirect('murid_list')
+
+    header_row = [str(c).strip().lower() if c is not None else "" for c in rows[0]]
+
+    def _find_col(*keywords):
+        for idx, h in enumerate(header_row):
+            for kw in keywords:
+                if kw in h:
+                    return idx
+        return None
+
+    idx_nama = _find_col("nama lengkap", "nama murid", "nama")
+    idx_nis = _find_col("nis")
+    idx_nisn = _find_col("nisn")
+    idx_jk = _find_col("kelamin", "gender", "jk")
+    idx_tmplahir = _find_col("tempat lahir", "tempat")
+    idx_tgllahir = _find_col("tanggal lahir", "tgl lahir", "tanggal")
+    idx_alamat = _find_col("alamat")
+    idx_kelas = _find_col("kelas", "rombel")
+    idx_absen = _find_col("absen", "presensi")
+    idx_ayah = _find_col("ayah")
+    idx_ibu = _find_col("ibu")
+
+    # Pastikan idx_nis tidak tertukar dengan idx_nisn
+    if idx_nis == idx_nisn:
+        for idx, h in enumerate(header_row):
+            if h == "nis":
+                idx_nis = idx
+                break
+
+    if None in (idx_nama, idx_nisn, idx_jk, idx_tmplahir, idx_tgllahir):
+        messages.error(
+            request,
+            "Format kolom tidak sesuai. Wajib ada kolom: Nama Lengkap, NISN, Jenis Kelamin, Tempat Lahir, Tanggal Lahir.",
+        )
+        return redirect('murid_list')
+
+    ta_aktif = TahunAjaran.objects.filter(is_active=True).first()
+    pendidik = getattr(request.user, 'profil_pendidik', None)
+    is_wali_only = (not request.user.is_superuser) and pendidik and pendidik.role == 'WALI_KELAS'
+    allowed_kelas_qs = (
+        pendidik.kelas_asuhan.filter(tahun_ajaran=ta_aktif) if (is_wali_only and ta_aktif)
+        else (pendidik.kelas_asuhan.all() if is_wali_only else (Kelas.objects.filter(tahun_ajaran=ta_aktif) if ta_aktif else Kelas.objects.all()))
+    )
+    kelas_by_name = {k.nama.strip().upper(): k for k in allowed_kelas_qs}
+
+    created_count = 0
+    updated_count = 0
+    errors = []
+
+    for row_num, row in enumerate(rows[1:], start=2):
+        def _raw(idx):
+            if idx is None or idx >= len(row):
+                return None
+            return row[idx]
+
+        def _cell(idx):
+            val = _raw(idx)
+            return str(val).strip() if val is not None else ""
+
+        nama = _cell(idx_nama)
+        nis = _cell(idx_nis)
+        nisn = _cell(idx_nisn)
+        jk_raw = _cell(idx_jk).lower()
+        tempat_lahir = _cell(idx_tmplahir)
+        tgl_lahir = _parse_excel_date(_raw(idx_tgllahir))
+        alamat = _cell(idx_alamat) or "-"
+        kelas_nama = _cell(idx_kelas).upper()
+        absen_raw = _cell(idx_absen)
+        nama_ayah = _cell(idx_ayah)
+        nama_ibu = _cell(idx_ibu)
+
+        if not any([nama, nis, nisn, jk_raw, tempat_lahir, _raw(idx_tgllahir)]):
+            continue
+
+        if not nama or not nisn or not tempat_lahir or not tgl_lahir:
+            errors.append(f"Baris {row_num}: Nama, NISN, Tempat Lahir, atau Tanggal Lahir tidak valid.")
+            continue
+
+        if jk_raw in ("l", "laki-laki", "laki", "ikhwan", "pria"):
+            jk = "L"
+        elif jk_raw in ("p", "perempuan", "wanita", "akhwat"):
+            jk = "P"
+        else:
+            errors.append(f"Baris {row_num}: Jenis Kelamin '{jk_raw}' harus L atau P.")
+            continue
+
+        murid_obj, created = Murid.objects.update_or_create(
+            nisn=nisn,
+            defaults={
+                'nama_lengkap': nama,
+                'nis': nis or nisn,
+                'jenis_kelamin': jk,
+                'tempat_lahir': tempat_lahir,
+                'tanggal_lahir': tgl_lahir,
+                'alamat_lengkap': alamat,
+                'nama_ayah': nama_ayah,
+                'nama_ibu': nama_ibu,
+                'is_active': True,
+            },
+        )
+        if created:
+            created_count += 1
+        else:
+            updated_count += 1
+
+        target_kelas = kelas_by_name.get(kelas_nama) if kelas_nama else (allowed_kelas_qs.first() if is_wali_only else None)
+        if target_kelas:
+            if not AnggotaKelas.objects.filter(kelas=target_kelas, murid=murid_obj).exists():
+                try:
+                    no_absen = int(absen_raw) if absen_raw else None
+                except ValueError:
+                    no_absen = None
+                if not no_absen or AnggotaKelas.objects.filter(kelas=target_kelas, nomor_absen=no_absen).exists():
+                    max_absen = AnggotaKelas.objects.filter(kelas=target_kelas).aggregate(Max('nomor_absen'))['nomor_absen__max']
+                    no_absen = (max_absen or 0) + 1
+                AnggotaKelas.objects.create(kelas=target_kelas, murid=murid_obj, nomor_absen=no_absen)
+
+    if created_count or updated_count:
+        messages.success(
+            request,
+            f"Impor Excel Data Murid selesai: {created_count} murid ditambahkan, {updated_count} diperbarui.",
+        )
+    if errors:
+        messages.warning(request, "Sebagian baris dilewati: " + " | ".join(errors[:5]))
+
+    return redirect('murid_list')

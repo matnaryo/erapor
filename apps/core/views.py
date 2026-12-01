@@ -1,10 +1,13 @@
+from io import BytesIO
+import openpyxl
+from openpyxl.styles import Font, PatternFill, Alignment
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib import messages
 from django.db.models import Q
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse
 from apps.core.context_processors import get_system_resource_stats
 from apps.core.decorators import role_required
 from apps.core.forms import SekolahForm, PendidikForm, UserManageForm
@@ -295,6 +298,8 @@ def guru_list_view(request):
             Q(nama_lengkap__icontains=query) |
             Q(nip__icontains=query) |
             Q(niy__icontains=query) |
+            Q(email__icontains=query) |
+            Q(user__email__icontains=query) |
             Q(user__username__icontains=query)
         )
     if role_filter:
@@ -320,12 +325,15 @@ def guru_create_view(request):
             user_obj = User.objects.create_user(
                 username=username,
                 password=password,
+                email=form.cleaned_data.get('email', ''),
                 first_name=form.cleaned_data['nama_lengkap'][:30],
             )
             pendidik_obj = form.save(commit=False)
             pendidik_obj.user = user_obj
             pendidik_obj.save()
-            messages.success(request, f"Data guru '{pendidik_obj.nama_lengkap}' berhasil ditambahkan.")
+            user_obj.is_active = pendidik_obj.is_active
+            user_obj.save(update_fields=['is_active'])
+            messages.success(request, f"Data guru & pengguna '{pendidik_obj.nama_lengkap}' berhasil ditambahkan.")
             return redirect('guru_list')
     else:
         form = PendidikForm()
@@ -345,11 +353,21 @@ def guru_update_view(request, pk):
         form = PendidikForm(request.POST, request.FILES, instance=pendidik_obj)
         if form.is_valid():
             saved = form.save()
-            new_password = form.cleaned_data.get('password')
-            if new_password and saved.user:
-                saved.user.set_password(new_password)
-                saved.user.save(update_fields=['password'])
-            messages.success(request, f"Data guru '{saved.nama_lengkap}' berhasil diperbarui.")
+            if saved.user:
+                update_fields = []
+                if saved.user.is_active != saved.is_active:
+                    saved.user.is_active = saved.is_active
+                    update_fields.append('is_active')
+                if saved.user.email != saved.email:
+                    saved.user.email = saved.email
+                    update_fields.append('email')
+                new_password = form.cleaned_data.get('password')
+                if new_password:
+                    saved.user.set_password(new_password)
+                    update_fields.append('password')
+                if update_fields:
+                    saved.user.save(update_fields=update_fields)
+            messages.success(request, f"Data guru & pengguna '{saved.nama_lengkap}' berhasil diperbarui.")
             return redirect('guru_list')
     else:
         form = PendidikForm(instance=pendidik_obj)
@@ -359,6 +377,261 @@ def guru_update_view(request, pk):
         'pendidik_obj': pendidik_obj,
         'is_create': False,
     })
+
+
+@login_required(login_url='login')
+@role_required(['SUPERADMIN'])
+def guru_excel_template_view(request):
+    """Mengunduh template Excel (.xlsx) untuk unggah massal Data Guru & Pengguna."""
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Data Guru & Pengguna"
+
+    headers = ["Nama/Profil", "Username", "Email", "Password", "Peran", "NIPY", "No WA", "Jenis Kelamin"]
+    header_fill = PatternFill(start_color="065F46", end_color="065F46", fill_type="solid")
+    header_font = Font(color="FFFFFF", bold=True, size=11)
+
+    for col_idx, h in enumerate(headers, start=1):
+        cell = ws.cell(row=1, column=col_idx, value=h)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal="center", vertical="center")
+        ws.column_dimensions[openpyxl.utils.get_column_letter(col_idx)].width = 24
+
+    ws.append([
+        "Ustadz Ahmad Fauzi, S.Pd.",
+        "ahmad.fauzi",
+        "ahmad.fauzi@sekolah.sch.id",
+        "password123",
+        "WALI_KELAS",
+        "19880101201501",
+        "081234567890",
+        "L",
+    ])
+    ws.append([
+        "Ustadzah Siti Aisyah, S.Pd.I.",
+        "siti.aisyah",
+        "",
+        "password123",
+        "Guru Quran",
+        "",
+        "",
+        "P",
+    ])
+
+    ws_guide = wb.create_sheet(title="Panduan Pengisian")
+    ws_guide.append(["Kolom", "Wajib / Opsional", "Keterangan"])
+    ws_guide.append(["Nama/Profil", "Wajib", "Nama lengkap beserta gelar"])
+    ws_guide.append(["Username", "Wajib", "Username login unik (tanpa spasi)"])
+    ws_guide.append(["Email", "Opsional", "Alamat email aktif (boleh dikosongkan)"])
+    ws_guide.append(["Password", "Wajib (baru)", "Kata sandi login; kosongkan jika hanya memperbarui data lama"])
+    ws_guide.append(["Peran", "Wajib", ", ".join(f"{code} ({label})" for code, label in Pendidik.ROLE_CHOICES)])
+    ws_guide.append(["NIPY", "Opsional", "Nomor Induk Pegawai Yayasan (boleh dikosongkan)"])
+    ws_guide.append(["No WA", "Opsional", "Nomor WhatsApp aktif (boleh dikosongkan)"])
+    ws_guide.append(["Jenis Kelamin", "Wajib", "L / Laki-laki atau P / Perempuan"])
+    ws_guide.column_dimensions["A"].width = 18
+    ws_guide.column_dimensions["B"].width = 16
+    ws_guide.column_dimensions["C"].width = 75
+
+    buf = BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    response = HttpResponse(
+        buf.getvalue(),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    response["Content-Disposition"] = 'attachment; filename="template_data_guru_pengguna.xlsx"'
+    return response
+
+
+def _normalize_role_value(raw_role):
+    val = (raw_role or "").strip()
+    if not val:
+        return None
+    upper = val.upper().replace(" ", "_")
+    valid_codes = {code for code, _ in Pendidik.ROLE_CHOICES}
+    if upper in valid_codes:
+        return upper
+    lower = val.lower()
+    for code, label in Pendidik.ROLE_CHOICES:
+        if lower == label.lower() or lower in label.lower():
+            return code
+    if "quran" in lower or "qur'an" in lower:
+        return "GURU_QURAN"
+    if "wali" in lower:
+        return "WALI_KELAS"
+    if "mapel" in lower:
+        return "GURU_MAPEL"
+    if "ekskul" in lower:
+        return "PEMBINA_EKSKUL"
+    if "kurikulum" in lower:
+        return "KURIKULUM"
+    if "kepala" in lower:
+        return "KEPALA_SEKOLAH"
+    if "admin" in lower:
+        return "SUPERADMIN"
+    return None
+
+
+def _normalize_gender_value(raw_gender):
+    val = (raw_gender or "").strip().lower()
+    if val in ("l", "laki-laki", "laki", "ikhwan", "pria"):
+        return "L"
+    if val in ("p", "perempuan", "wanita", "akhwat"):
+        return "P"
+    return None
+
+
+@login_required(login_url='login')
+@role_required(['SUPERADMIN'])
+def guru_excel_upload_view(request):
+    """Mengunggah file Excel (.xlsx) untuk membuat/memperbarui Data Guru & Pengguna secara massal."""
+    if request.method != 'POST':
+        return redirect('guru_list')
+
+    excel_file = request.FILES.get('excel_file')
+    if not excel_file:
+        messages.error(request, "Pilih berkas Excel (.xlsx) terlebih dahulu.")
+        return redirect('guru_list')
+
+    try:
+        wb = openpyxl.load_workbook(excel_file, data_only=True)
+        ws = wb.active
+    except Exception as e:
+        messages.error(request, f"Gagal membaca file Excel: {e}")
+        return redirect('guru_list')
+
+    rows = list(ws.iter_rows(values_only=True))
+    if len(rows) < 2:
+        messages.error(request, "File Excel kosong atau tidak memiliki baris data.")
+        return redirect('guru_list')
+
+    header_row = [str(c).strip().lower() if c is not None else "" for c in rows[0]]
+
+    def _find_col(*keywords):
+        for idx, h in enumerate(header_row):
+            for kw in keywords:
+                if kw in h:
+                    return idx
+        return None
+
+    idx_nama = _find_col("nama", "profil")
+    idx_user = _find_col("username")
+    idx_email = _find_col("email", "surel")
+    idx_pass = _find_col("password", "sandi")
+    idx_role = _find_col("peran", "role")
+    idx_nipy = _find_col("nipy", "niy")
+    idx_wa = _find_col("wa", "hp", "telp")
+    idx_jk = _find_col("kelamin", "gender", "jk")
+
+    if None in (idx_nama, idx_user, idx_pass, idx_role, idx_jk):
+        messages.error(
+            request,
+            "Format kolom tidak sesuai. Wajib ada kolom: Nama/Profil, Username, Password, Peran, Jenis Kelamin (Email, NIPY & No WA opsional).",
+        )
+        return redirect('guru_list')
+
+    created_count = 0
+    updated_count = 0
+    errors = []
+
+    for row_num, row in enumerate(rows[1:], start=2):
+        def _cell(idx):
+            if idx is None or idx >= len(row) or row[idx] is None:
+                return ""
+            return str(row[idx]).strip()
+
+        nama = _cell(idx_nama)
+        username = _cell(idx_user)
+        email = _cell(idx_email)
+        password = _cell(idx_pass)
+        peran_raw = _cell(idx_role)
+        nipy = _cell(idx_nipy)
+        no_wa = _cell(idx_wa)
+        jk_raw = _cell(idx_jk)
+
+        if not any([nama, username, email, password, peran_raw, nipy, no_wa, jk_raw]):
+            continue
+
+        if not nama or not username:
+            errors.append(f"Baris {row_num}: Nama/Profil dan Username wajib diisi.")
+            continue
+
+        role_code = _normalize_role_value(peran_raw)
+        if not role_code:
+            errors.append(f"Baris {row_num}: Peran '{peran_raw}' tidak dikenali.")
+            continue
+
+        gender_code = _normalize_gender_value(jk_raw)
+        if not gender_code:
+            errors.append(f"Baris {row_num}: Jenis Kelamin '{jk_raw}' harus L atau P.")
+            continue
+
+        existing_user = User.objects.filter(username=username).first()
+        if existing_user is None:
+            if not password:
+                errors.append(f"Baris {row_num}: Password wajib diisi untuk pengguna baru '{username}'.")
+                continue
+            user_obj = User.objects.create_user(
+                username=username,
+                password=password,
+                email=email,
+                first_name=nama[:30],
+                is_active=True,
+            )
+            Pendidik.objects.create(
+                user=user_obj,
+                nama_lengkap=nama,
+                email=email,
+                niy=nipy,
+                role=role_code,
+                jenis_kelamin=gender_code,
+                no_hp=no_wa,
+                is_active=True,
+            )
+            created_count += 1
+        else:
+            existing_user.first_name = nama[:30]
+            if email:
+                existing_user.email = email
+            if password:
+                existing_user.set_password(password)
+            existing_user.save()
+
+            pendidik_obj, p_created = Pendidik.objects.get_or_create(
+                user=existing_user,
+                defaults={
+                    'nama_lengkap': nama,
+                    'email': email,
+                    'niy': nipy,
+                    'role': role_code,
+                    'jenis_kelamin': gender_code,
+                    'no_hp': no_wa,
+                    'is_active': existing_user.is_active,
+                },
+            )
+            if not p_created:
+                pendidik_obj.nama_lengkap = nama
+                pendidik_obj.role = role_code
+                pendidik_obj.jenis_kelamin = gender_code
+                if email:
+                    pendidik_obj.email = email
+                if nipy:
+                    pendidik_obj.niy = nipy
+                if no_wa:
+                    pendidik_obj.no_hp = no_wa
+                pendidik_obj.save()
+            updated_count += 1
+
+    if created_count or updated_count:
+        messages.success(
+            request,
+            f"Impor Excel selesai: {created_count} guru/pengguna ditambahkan, {updated_count} diperbarui.",
+        )
+    if errors:
+        messages.warning(request, "Sebagian baris dilewati: " + " | ".join(errors[:5]))
+
+    return redirect('guru_list')
 
 
 @login_required(login_url='login')

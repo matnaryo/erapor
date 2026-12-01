@@ -87,8 +87,8 @@
 
         {% if user_role == 'SUPERADMIN' %}
         <!-- Data Sekolah -->
-        <div x-data="{ open: {% if url_name in 'sekolah_profil tahun_ajaran_list' %}true{% else %}false{% endif %} }" class="pt-0.5">
-          <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 rounded-lg font-semibold transition {% if url_name in 'sekolah_profil tahun_ajaran_list' %}text-emerald-800 bg-emerald-50/60{% else %}text-slate-700 hover:bg-slate-50 hover:text-slate-900{% endif %}">
+        <div x-data="{ open: {% if url_name == 'sekolah_profil' %}true{% else %}false{% endif %} }" class="pt-0.5">
+          <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 rounded-lg font-semibold transition {% if url_name == 'sekolah_profil' %}text-emerald-800 bg-emerald-50/60{% else %}text-slate-700 hover:bg-slate-50 hover:text-slate-900{% endif %}">
             <span class="flex items-center gap-2.5">
               <span class="text-sm">🏫</span>
               <span>Data Sekolah</span>
@@ -97,21 +97,14 @@
           </button>
           <div x-show="open" x-cloak class="mt-0.5 ml-4 pl-3 border-l border-slate-200 space-y-0.5">
             <a href="{% url 'sekolah_profil' %}" class="block px-2.5 py-1.5 rounded-md transition {% if url_name == 'sekolah_profil' %}bg-emerald-50 text-emerald-800 font-semibold{% else %}text-slate-600 hover:bg-slate-50 hover:text-slate-900{% endif %}">Profil</a>
-            <a href="{% url 'tahun_ajaran_list' %}" class="block px-2.5 py-1.5 rounded-md transition {% if url_name == 'tahun_ajaran_list' %}bg-emerald-50 text-emerald-800 font-semibold{% else %}text-slate-600 hover:bg-slate-50 hover:text-slate-900{% endif %}">Tahun Ajaran</a>
           </div>
         </div>
-
-        <!-- Manajemen Pengguna -->
-        <a href="{% url 'user_list' %}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg font-semibold transition {% if url_name in 'user_list user_create user_update' %}bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-2xs{% else %}text-slate-700 hover:bg-slate-50 hover:text-slate-900 border border-transparent{% endif %}">
-          <span class="text-sm">👥</span>
-          <span>Manajemen Pengguna</span>
-        </a>
         {% endif %}
 
         {% if user_role != 'GURU_MAPEL' and user_role != 'GURU_QURAN' and user_role != 'PEMBINA_EKSKUL' %}
         <!-- Data Akademik -->
-        <div x-data="{ open: {% if url_name in 'kelas_list kelas_anggota murid_list murid_create murid_detail murid_update guru_list guru_create guru_update plotting_guru' %}true{% else %}false{% endif %} }" class="pt-0.5">
-          <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 rounded-lg font-semibold transition {% if url_name in 'kelas_list kelas_anggota murid_list murid_create murid_detail murid_update guru_list guru_create guru_update plotting_guru' %}text-emerald-800 bg-emerald-50/60{% else %}text-slate-700 hover:bg-slate-50 hover:text-slate-900{% endif %}">
+        <div x-data="{ open: {% if url_name in 'tahun_ajaran_list kelas_list kelas_anggota murid_list murid_create murid_detail murid_update guru_list guru_create guru_update plotting_guru' %}true{% else %}false{% endif %} }" class="pt-0.5">
+          <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 rounded-lg font-semibold transition {% if url_name in 'tahun_ajaran_list kelas_list kelas_anggota murid_list murid_create murid_detail murid_update guru_list guru_create guru_update plotting_guru' %}text-emerald-800 bg-emerald-50/60{% else %}text-slate-700 hover:bg-slate-50 hover:text-slate-900{% endif %}">
             <span class="flex items-center gap-2.5">
               <span class="text-sm">🎓</span>
               <span>Data Akademik</span>
@@ -119,10 +112,13 @@
             <svg :class="open ? 'rotate-180' : ''" class="w-3.5 h-3.5 text-slate-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
           </button>
           <div x-show="open" x-cloak class="mt-0.5 ml-4 pl-3 border-l border-slate-200 space-y-0.5">
+            {% if user_role == 'SUPERADMIN' %}
+            <a href="{% url 'tahun_ajaran_list' %}" class="block px-2.5 py-1.5 rounded-md transition {% if url_name == 'tahun_ajaran_list' %}bg-emerald-50 text-emerald-800 font-semibold{% else %}text-slate-600 hover:bg-slate-50 hover:text-slate-900{% endif %}">Tahun Ajaran</a>
+            {% endif %}
             <a href="{% url 'kelas_list' %}" class="block px-2.5 py-1.5 rounded-md transition {% if url_name in 'kelas_list kelas_anggota' %}bg-emerald-50 text-emerald-800 font-semibold{% else %}text-slate-600 hover:bg-slate-50 hover:text-slate-900{% endif %}">Data Kelas</a>
             <a href="{% url 'murid_list' %}" class="block px-2.5 py-1.5 rounded-md transition {% if url_name in 'murid_list murid_create murid_detail murid_update' %}bg-emerald-50 text-emerald-800 font-semibold{% else %}text-slate-600 hover:bg-slate-50 hover:text-slate-900{% endif %}">Data Murid</a>
             {% if user_role == 'SUPERADMIN' %}
-            <a href="{% url 'guru_list' %}" class="block px-2.5 py-1.5 rounded-md transition {% if url_name in 'guru_list guru_create guru_update' %}bg-emerald-50 text-emerald-800 font-semibold{% else %}text-slate-600 hover:bg-slate-50 hover:text-slate-900{% endif %}">Data Guru</a>
+            <a href="{% url 'guru_list' %}" class="block px-2.5 py-1.5 rounded-md transition {% if url_name in 'guru_list guru_create guru_update' %}bg-emerald-50 text-emerald-800 font-semibold{% else %}text-slate-600 hover:bg-slate-50 hover:text-slate-900{% endif %}">Data Guru &amp; Pengguna</a>
             {% endif %}
             {% if user_role == 'SUPERADMIN' or user_role == 'KURIKULUM' %}
             <a href="{% url 'plotting_guru' %}" class="block px-2.5 py-1.5 rounded-md transition {% if url_name == 'plotting_guru' %}bg-emerald-50 text-emerald-800 font-semibold{% else %}text-slate-600 hover:bg-slate-50 hover:text-slate-900{% endif %}">Plotting Guru</a>
@@ -316,11 +312,6 @@
             <span>T.A. <strong>{{ tahun_ajaran_aktif.nama|default:"2026/2027" }}</strong></span>
             <span class="text-emerald-300">|</span>
             <span>Semester <strong>{{ semester_aktif.semester|default:"1" }} ({% if semester_aktif.semester == 1 %}Ganjil{% else %}Genap{% endif %})</strong></span>
-          </div>
-
-          <div class="hidden lg:block text-slate-300">|</div>
-          <div class="hidden lg:block text-xs font-semibold text-slate-600 truncate max-w-xs xl:max-w-md">
-            {% block page_title %}{% endblock %}
           </div>
         </div>
 

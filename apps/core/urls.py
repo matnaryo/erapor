@@ -12,5 +12,7 @@ urlpatterns = [
     path('guru/', views.guru_list_view, name='guru_list'),
     path('guru/tambah/', views.guru_create_view, name='guru_create'),
     path('guru/<int:pk>/edit/', views.guru_update_view, name='guru_update'),
+    path('guru/template-excel/', views.guru_excel_template_view, name='guru_excel_template'),
+    path('guru/upload-excel/', views.guru_excel_upload_view, name='guru_excel_upload'),
     path('api/system-stats/', views.system_stats_api_view, name='system_stats_api'),
 ]

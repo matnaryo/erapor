@@ -16,18 +16,14 @@
                 Daftar Rombongan Belajar
                 {% endif %}
             </h2>
-            <p class="text-xs text-emerald-100/80 mt-1">
-                Tahun Ajaran Aktif: 
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
-                    {{ ta_aktif.nama|default:"-" }}
-                </span>
-                {% if user_role == 'WALI_KELAS' %}
-                &bull; <span class="text-emerald-200 font-semibold">Tanggung Jawab Wali Kelas</span>
-                {% endif %}
-            </p>
         </div>
         <div class="flex items-center gap-3">
             <span class="text-xs text-emerald-100/80">Total: <strong class="text-white">{{ kelas_list|length }}</strong> Rombel</span>
+            {% if user_role == 'SUPERADMIN' or user_role == 'KURIKULUM' %}
+            <a href="{% url 'kelas_create' %}" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold shadow transition whitespace-nowrap">
+                + Tambah Kelas
+            </a>
+            {% endif %}
         </div>
     </div>
 

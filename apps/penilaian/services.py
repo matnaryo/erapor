@@ -93,10 +93,12 @@ def get_tp_descriptions(pembelajaran):
 
     tp_dict = {}
     for i in range(1, 16):
+        if i not in master_tp:
+            continue
         str_key = str(i)
         if str_key in custom_json and isinstance(custom_json[str_key], str) and custom_json[str_key].strip():
             tp_dict[i] = custom_json[str_key].strip()
-        elif i in master_tp and master_tp[i].strip():
+        elif master_tp[i].strip():
             tp_dict[i] = master_tp[i].strip()
         # Kolom yang belum memiliki rumusan TP dibiarkan kosong (tidak ada key i)
         # agar pada matriks penilaian otomatis terkunci (disabled) dan tidak bisa diedit.
@@ -272,6 +274,11 @@ def ensure_pembelajaran_kelas(kelas, semester, guru_pengampu):
     """
     Memastikan 11 mata pelajaran resmi terdaftar sebagai PembelajaranKelas untuk kelas dan semester terkait.
     """
+    if guru_pengampu is None:
+        from apps.core.models import Pendidik
+        guru_pengampu = kelas.wali_kelas or Pendidik.objects.filter(is_active=True).first()
+    if guru_pengampu is None or semester is None:
+        return 0
     mupel_all = MataPelajaran.objects.filter(is_active=True).order_by('urutan')
     created_count = 0
     for mupel in mupel_all:

@@ -14,11 +14,20 @@
           {{ total_hasil }} Murid
         </span>
       </div>
-      <p class="text-xs text-emerald-100/80 mt-0.5">Seluruh peserta didik aktif di SDIT Luqman Al Hakim Sleman</p>
     </div>
 
-    <div>
-      <a href="{% url 'murid_create' %}" class="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold shadow transition">
+    <div class="flex flex-wrap items-center gap-2">
+      <a href="{% url 'murid_excel_template' %}" class="px-3.5 py-2 bg-emerald-950/60 hover:bg-emerald-900 border border-emerald-700 text-emerald-100 rounded-lg text-xs font-bold transition whitespace-nowrap">
+        Unduh Template
+      </a>
+      <form method="post" action="{% url 'murid_excel_upload' %}" enctype="multipart/form-data" class="inline">
+        {% csrf_token %}
+        <input type="file" name="excel_file" accept=".xlsx" id="muridExcelInput" class="hidden" onchange="if(this.files.length) this.form.submit()">
+        <button type="button" onclick="document.getElementById('muridExcelInput').click()" class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg text-xs font-bold transition whitespace-nowrap">
+          Unggah Excel
+        </button>
+      </form>
+      <a href="{% url 'murid_create' %}" class="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold shadow transition whitespace-nowrap">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
         <span>Tambah Murid Baru</span>
       </a>

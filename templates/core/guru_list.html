@@ -1,30 +1,49 @@
 {% extends 'base.html' %}
 
-{% block title %}Data Guru & Pendidik - e-Rapor eLHaEs{% endblock %}
-{% block page_title %}Data Guru & Pendidik{% endblock %}
+{% block title %}Data Guru &amp; Pengguna - e-Rapor eLHaEs{% endblock %}
+{% block page_title %}Data Guru &amp; Pengguna{% endblock %}
 
 {% block content %}
 <div class="space-y-6">
   <div class="bg-gradient-to-r from-emerald-800 to-emerald-950 rounded-xl shadow-md p-6 text-white flex flex-col md:flex-row md:items-center justify-between gap-4">
     <div>
-      <h2 class="text-xl font-bold tracking-tight text-white">Data Guru &amp; Pendidik</h2>
-      <p class="text-xs text-emerald-100/80 mt-0.5">Kelola daftar pendidik, NIP/NIY, peran RBAC, dan akun login terkait.</p>
+      <h2 class="text-xl font-bold tracking-tight text-white">Data Guru &amp; Pengguna</h2>
     </div>
     <div class="flex flex-wrap items-center gap-2">
-      <form method="get" class="flex flex-wrap items-center gap-2">
-        <input type="text" name="q" value="{{ query }}" placeholder="Cari nama / NIPY..." class="px-3 py-1.5 text-xs rounded-lg border border-emerald-700 bg-emerald-950/60 text-white placeholder-emerald-200/60 focus:outline-none focus:ring-2 focus:ring-emerald-400">
-        <select name="role" class="px-3 py-1.5 text-xs rounded-lg border border-emerald-700 bg-emerald-950/80 text-white focus:outline-none focus:ring-2 focus:ring-emerald-400">
+      <a href="{% url 'guru_excel_template' %}" class="px-3.5 py-2 bg-emerald-950/60 hover:bg-emerald-900 border border-emerald-700 text-emerald-100 rounded-lg text-xs font-bold transition whitespace-nowrap">
+        Unduh Template
+      </a>
+      <form method="post" action="{% url 'guru_excel_upload' %}" enctype="multipart/form-data" class="inline">
+        {% csrf_token %}
+        <input type="file" name="excel_file" accept=".xlsx" id="guruExcelInput" class="hidden" onchange="if(this.files.length) this.form.submit()">
+        <button type="button" onclick="document.getElementById('guruExcelInput').click()" class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg text-xs font-bold transition whitespace-nowrap">
+          Unggah Excel
+        </button>
+      </form>
+      <a href="{% url 'guru_create' %}" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold shadow transition whitespace-nowrap">
+        + Tambah Guru
+      </a>
+    </div>
+  </div>
+
+  <!-- Pencarian & Filter (Selebar Tabel) -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+    <form method="get" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+      <div class="sm:col-span-6">
+        <input type="text" name="q" value="{{ query }}" placeholder="Cari nama / NIPY / email..." class="w-full px-3.5 py-2 text-xs rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+      </div>
+      <div class="sm:col-span-4">
+        <select name="role" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
           <option value="">Semua Peran</option>
           {% for code, label in role_choices %}
           <option value="{{ code }}" {% if role_filter == code %}selected{% endif %}>{{ label }}</option>
           {% endfor %}
         </select>
-        <button type="submit" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg text-xs font-semibold transition">Filter</button>
-      </form>
-      <a href="{% url 'guru_create' %}" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold shadow transition">
-        + Tambah Guru
-      </a>
-    </div>
+      </div>
+      <div class="sm:col-span-2">
+        <button type="submit" class="w-full px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-semibold transition">Filter</button>
+      </div>
+    </form>
   </div>
 
   <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
@@ -32,10 +51,12 @@
       <table class="w-full text-xs text-left">
         <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
           <tr>
-            <th class="p-3.5">Nama Lengkap</th>
-            <th class="p-3.5">Username</th>
+            <th class="p-3.5">Nama / Profil</th>
+            <th class="p-3.5">Username / Email</th>
+            <th class="p-3.5 text-center w-16">L/P</th>
             <th class="p-3.5">NIPY</th>
-            <th class="p-3.5">Peran RBAC</th>
+            <th class="p-3.5">No. WA</th>
+            <th class="p-3.5">Peran</th>
             <th class="p-3.5 text-center">Status</th>
             <th class="p-3.5 text-center">Aksi</th>
           </tr>
@@ -43,16 +64,20 @@
         <tbody class="divide-y divide-slate-100">
           {% for g in guru_list %}
           <tr class="hover:bg-slate-50/70 transition">
+            <td class="p-3.5 font-bold text-slate-800">{{ g.nama_lengkap }}</td>
             <td class="p-3.5">
-              <div class="font-bold text-slate-800">{{ g.nama_lengkap }}</div>
-              <div class="text-[11px] text-slate-400">{{ g.no_hp|default:"-" }}</div>
+              <div class="font-mono font-semibold text-slate-700">{{ g.user.username }}</div>
+              <div class="text-[11px] text-slate-400">{{ g.email|default:g.user.email|default:"-" }}</div>
             </td>
-            <td class="p-3.5 font-mono text-slate-600">{{ g.user.username }}</td>
-            <td class="p-3.5 font-mono text-[11px] text-slate-600">
-              {{ g.niy|default:"-" }}
+            <td class="p-3.5 text-center">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold {% if g.jenis_kelamin == 'L' %}bg-blue-100 text-blue-700{% else %}bg-pink-100 text-pink-700{% endif %}">
+                {{ g.jenis_kelamin }}
+              </span>
             </td>
+            <td class="p-3.5 font-mono text-[11px] text-slate-600">{{ g.niy|default:"-" }}</td>
+            <td class="p-3.5 font-mono text-[11px] text-slate-600">{{ g.no_hp|default:"-" }}</td>
             <td class="p-3.5">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
                 {{ g.get_role_display }}
               </span>
             </td>
@@ -71,7 +96,7 @@
           </tr>
           {% empty %}
           <tr>
-            <td colspan="6" class="p-8 text-center text-slate-400">Belum ada data guru yang sesuai filter.</td>
+            <td colspan="8" class="p-8 text-center text-slate-400">Belum ada data guru yang sesuai filter.</td>
           </tr>
           {% endfor %}
         </tbody>
